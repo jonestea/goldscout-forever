@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5
+- Neues Panel im Auktionshaus (Button „GoldScout“ neben den AH-Reitern), taint-sicher ohne Eingriff in Blizzards Reiter.
+- Reiter „Taschen“: alle handelbaren Items mit empfohlenem Preis und Tipp; Klick legt das Item ins Verkaufsfenster.
+- Reiter „Einkaufen“: Schnäppchen und Kaufempfehlungen; Klick schreibt den Namen in die AH-Suche.
+- Preisempfehlung: 1 Kupfer unterbieten, außer es wird gerade verramscht – dann knapp unter Median.
+
 ## 0.1.4
 - Minimap-Button (Linksklick: Fenster, Rechtsklick: AH-Scan, verschiebbar), `/gs minimap` zum Ein-/Ausblenden.
 - Eintrag im Addon-Menü der Minimap.

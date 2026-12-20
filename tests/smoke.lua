@@ -24,8 +24,12 @@ _G.CreateFrame = function()
   f.RegisterEvent = function(self, e) events[e] = self end
   return f
 end
-UIParent = Widget(); GameTooltip = Widget(); Minimap = Widget(); UISpecialFrames = {}; AuctionHouseFrame = Widget()
-NUM_BAG_SLOTS = 4
+UIParent = Widget(); GameTooltip = Widget(); Minimap = Widget();
+AuctionHouseFrame = Widget(); AuctionHouseFrame.Tabs = { Widget(), Widget() }
+local posted
+AuctionHouseFrame.SetPostItem = function(self, loc) posted = loc end
+AuctionHouseFrame.SearchBar = { SearchBox = Widget() }
+ItemLocation = { CreateFromBagAndSlot = function(_, b, s) return { bag = b, slot = s } end } UISpecialFrames = {}; NUM_BAG_SLOTS = 4
 function time() return now end
 function GetTime() return clock end
 function date(...) return os.date(...) end
@@ -78,6 +82,7 @@ function IsFishingLoot() return false end
 local auctions = {}
 C_AuctionHouse = {
   ReplicateItems = function() end,
+  IsSellItemValid = function() return true end,
   GetNumReplicateItems = function() return #auctions end,
   GetReplicateItemInfo = function(idx)
     local a = auctions[idx + 1]
@@ -87,7 +92,7 @@ C_AuctionHouse = {
 
 -- Addon laden
 local ns = {}
-for _, f in ipairs({ "Core.lua", "Analysis.lua", "Loot.lua", "Auction.lua", "Tooltip.lua", "UI.lua", "Minimap.lua" }) do
+for _, f in ipairs({ "Core.lua", "Analysis.lua", "Loot.lua", "Auction.lua", "Tooltip.lua", "UI.lua", "AHTab.lua", "Minimap.lua" }) do
   assert(loadfile(ADDON_DIR .. "/" .. f))("GoldScout", ns)
 end
 local function fire(e, ...) local fr = events[e]; assert(fr, "Event nicht registriert: " .. e); fr.scripts.OnEvent(fr, e, ...) end
@@ -128,6 +133,22 @@ assert(events["COMBAT_LOG_EVENT_UNFILTERED"] == nil, "Kampflog ist in Forever ge
 local m = GoldScoutDB.mobs[3035]
 assert(m.kills == 12 and m.loots == 12 and m.gathers == 12 and m.money == 1800, "Loot-Daten")
 assert(m.name == "Ebenenschreiter", "Mob-Name aus Ziel")
+
+-- AH-Panel: Taschen -> Klick legt Item ins Verkaufsfenster
+fire("AUCTION_HOUSE_SHOW"); runTimers()
+local P = ns.AHTab
+for _, l in ipairs(printed) do if l:find("Fehler") then io.write(l, "\n") end end
+assert(P.panel and P.panel:IsShown(), "AH-Panel offen")
+assert(P.tabButton, "GoldScout-Button neben den Reitern")
+P.mode = "bags"; P:Refresh()
+assert(#P.data >= 1, "Taschen-Eintrag erwartet")
+io.write("AH-Panel Taschen: ", #P.data, " Einträge, erster: ", tostring(P.data[1].tag), " ", ns.FormatMoney(P.data[1].price), "\n")
+P.panel.rows[1].scripts.OnClick(P.panel.rows[1])
+assert(posted and posted.bag == 0, "Item ins Verkaufsfenster gelegt")
+P.mode = "buy"; P:Refresh()
+io.write("AH-Panel Einkaufen: ", #P.data, " Einträge\n")
+if P.data[1] then P.panel.rows[1].scripts.OnClick(P.panel.rows[1]) end
+P:Toggle(); assert(GoldScoutDB.settings.ahPanelOpen == false, "Panel schließen merkt sich Zustand")
 
 -- Fenster öffnen, alle Tabs
 SlashCmdList.GOLDSCOUT("")

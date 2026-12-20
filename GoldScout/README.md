@@ -1,4 +1,4 @@
-# GoldScout (WoW Forever) – v0.1.4
+# GoldScout (WoW Forever) – v0.1.5
 
 Findet Goldquellen aus zwei Datenquellen, die das Addon selbst sammelt:
 deine eigenen Droptables (beim Looten) und den Preisverlauf im Auktionshaus (beim AH-Besuch).
@@ -25,6 +25,14 @@ deine eigenen Droptables (beim Looten) und den Preisverlauf im Auktionshaus (bei
 | Trends | Größte Preisbewegungen der letzten Tage mit Handlungstipp. |
 | Mobs | Gold pro Kill je Mob (Münzen + Drops + Kürschnern), bewertet mit AH-Preis oder Händlerpreis. |
 | Gebiete | Gold pro Stunde je Gebiet, gemessen an deiner echten Farmzeit. |
+
+## Im Auktionshaus
+Neben den AH-Reitern gibt es den Button **GoldScout**. Er öffnet ein Panel rechts am AH-Fenster:
+- **Taschen:** alle handelbaren Items mit Preisdaten, mit empfohlenem Preis und Tipp
+  (Jetzt! / Verkaufen / Bald / Halten / Händler). **Klick legt das Item direkt in Blizzards Verkaufsfenster.**
+  Den empfohlenen Preis trägst du selbst ein – er steht in der Zeile und im Chat.
+- **Einkaufen:** Schnäppchen und Kaufempfehlungen. Klick schreibt den Namen in die AH-Suche, dann Enter.
+- **Scannen:** startet den Vollscan.
 
 Maus über eine Zeile = Begründung. Klick = 30-Tage-Preisverlauf unten im Fenster.
 Tooltips zeigen zusätzlich Marktpreis/Trend an Items und Gold pro Kill an Mobs.

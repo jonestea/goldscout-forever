@@ -28,7 +28,7 @@ local EMPTY = {
 ---------------------------------------------------------------------------
 -- Taschen lesen (nur handelbare Items)
 ---------------------------------------------------------------------------
-local function BagItems()
+function ns.BagItems()
   local out = {}
   local lastBag = NUM_BAG_SLOTS or 4
   for bag = 0, lastBag do
@@ -59,7 +59,7 @@ function UI:BuildData(tab)
   if tab == "buy" then
     return A.BuyList(r.prices, today, set)
   elseif tab == "sell" then
-    return A.SellList(r.prices, today, set, BagItems(), ns.VendorPrice)
+    return A.SellList(r.prices, today, set, ns.BagItems(), ns.VendorPrice)
   elseif tab == "trends" then
     return A.Movers(r.prices, today, set)
   elseif tab == "deals" then

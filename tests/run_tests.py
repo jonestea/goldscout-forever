@@ -117,6 +117,21 @@ local zones = { ["Brachland"] = { time = 600, mobs = { [100] = 20 } }, ["Kurz"] 
 local zl = A.ZoneList(zones, mobs, set, valueFn)
 check(#zl == 1 and math.abs(zl[1].perHour - 390*20/600*3600) < 0.1, "Gold pro Stunde je Gebiet")
 
+-- Preisempfehlung
+local p1 = A.SuggestPrice({ min = 950, market = 1000, base = 1000 })
+check(p1 == 949, "Empfehlung: 1 Kupfer unterbieten")
+local p2 = A.SuggestPrice({ min = 500, market = 520, base = 1000 })
+check(p2 == 950, "Empfehlung: bei Ramsch knapp unter Median")
+
+-- Taschenübersicht
+local bag = A.BagOverview(prices2, today, set, { [10] = 20, [11] = 5, [2] = 3, [999] = 1 },
+  function(id) return id == 11 and 50 or 0 end)
+local byId = {}
+for i, e in ipairs(bag) do byId[e.itemID] = e; e.pos = i end
+check(byId[10] and byId[10].tag == "Jetzt!" and byId[10].pos == 1, "Hochpreis-Item zuerst")
+check(byId[11] and byId[11].tag == "Händler", "Haendler-Tipp in Taschenuebersicht")
+check(byId[999] == nil and byId[2] == nil, "Items ohne Preisdaten fehlen")
+
 return table.concat(results, "\n")
 '''
 src = (ADDON / "Analysis.lua").read_text(encoding="utf-8")

@@ -293,3 +293,72 @@ function A.ZoneList(zones, mobs, set, valueFn)
   table.sort(out, function(a, b) return a.perHour > b.perHour end)
   return out
 end
+
+---------------------------------------------------------------------------
+-- Auktionshaus-Panel: Preisempfehlung und Taschenübersicht
+---------------------------------------------------------------------------
+-- Empfohlener Einstellpreis pro Stück:
+-- liegt das günstigste Angebot im normalen Rahmen, um 1 Kupfer unterbieten;
+-- wird gerade verramscht, nicht mitziehen, sondern knapp unter Median einstellen.
+function A.SuggestPrice(s)
+  if not s then return end
+  local ref = s.base or s.market
+  if not ref or ref <= 0 then return end
+  if s.min and s.min >= ref * 0.85 then
+    return math.max(1, s.min - 1), "1 Kupfer unter dem günstigsten Angebot"
+  end
+  return math.floor(ref * 0.95), "knapp unter Median (aktuell wird verramscht)"
+end
+
+-- Alle handelbaren Items aus den Taschen mit Preisdaten, mit Empfehlung was zu tun ist
+-- prio: 1 = jetzt verkaufen (Hochpreis), 2 = verkaufen, 3 = Händler, 4 = bald verkaufen, 5 = halten, 6 = alte Daten
+function A.BagOverview(prices, today, set, bagItems, vendorFn)
+  local out = {}
+  for itemID, count in pairs(bagItems) do
+    local hist = prices[itemID]
+    if hist then
+      local s = A.ItemStats(hist, today)
+      local vendor = vendorFn and vendorFn(itemID) or 0
+      local e = { itemID = itemID, count = count, stats = s }
+      if not s then
+        local _, mk = A.Latest(hist, today, 30)
+        if mk then
+          e.price, e.tag, e.prio = mk, "Alt", 6
+          e.why = { "Kein Scan von heute – Preis vom " .. "letzten Scan.", "Erst scannen, dann verkaufen." }
+        end
+      else
+        local price, how = A.SuggestPrice(s)
+        price = price or s.market
+        e.price = price
+        local enough = s.base and s.days >= set.minDays
+        if vendor > 0 and price * (1 - cut()) < vendor then
+          e.tag, e.prio = "Händler", 3
+          e.why = { string.format("Händler zahlt %s, AH nach Gebühr nur %s", money(vendor), money(price * (1 - cut()))) }
+        elseif enough and s.market >= s.base * 1.15 then
+          e.tag, e.prio = "Jetzt!", 1
+          e.why = { string.format("Preis %s über Median – guter Moment", pct(s.market / s.base - 1)) }
+        elseif enough and s.min < s.base * 0.85 then
+          e.tag, e.prio = "Halten", 5
+          e.why = { string.format("Gerade verramscht (ab %s, normal %s) – lieber später verkaufen", money(s.min), money(s.base)) }
+        elseif s.trend and s.trend < -0.15 then
+          e.tag, e.prio = "Bald", 4
+          e.why = { string.format("Preis fällt (%s) – nicht zu lange warten", pct(s.trend)) }
+        else
+          e.tag, e.prio = "Verkaufen", 2
+          e.why = { "Normaler Preis – kann raus." }
+        end
+        if how then e.why[#e.why + 1] = "Empfohlen: " .. money(price) .. " pro Stück (" .. how .. ")" end
+      end
+      if e.price then
+        e.value = e.price * count * (1 - cut())
+        e.why[#e.why + 1] = string.format("%d Stück ≈ %s nach Gebühr", count, money(e.value))
+        out[#out + 1] = e
+      end
+    end
+  end
+  table.sort(out, function(a, b)
+    if a.prio ~= b.prio then return a.prio < b.prio end
+    return a.value > b.value
+  end)
+  return out
+end

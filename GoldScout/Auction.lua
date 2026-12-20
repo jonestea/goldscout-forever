@@ -183,4 +183,5 @@ function ns.FinishScan(agg, total, parsed)
   ns.Print(string.format("Scan fertig: %d Angebote, %d verschiedene Items. %d Schnäppchen gefunden.",
     total, items, #r.bargains))
   if ns.UI then ns.UI:Refresh() end
+  if ns.AHTabRefresh then ns.AHTabRefresh() end
 end
