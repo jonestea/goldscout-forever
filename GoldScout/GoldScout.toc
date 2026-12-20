@@ -1,0 +1,13 @@
+## Interface: 16001
+## Title: GoldScout
+## Notes: Findet Goldquellen: eigene Droptables, AH-Preisverlauf, Kauf-/Verkaufsvorschläge und Farmspots.
+## Author: jonestea
+## Version: 0.1.1
+## SavedVariables: GoldScoutDB
+
+Core.lua
+Analysis.lua
+Loot.lua
+Auction.lua
+Tooltip.lua
+UI.lua

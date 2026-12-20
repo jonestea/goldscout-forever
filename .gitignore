@@ -1,0 +1,20 @@
+# Eigene Spieldaten nie ins Repo (Preis- und Lootdaten aus dem Spiel)
+GoldScout.lua
+GoldScout.lua.bak
+SavedVariables/
+WTF/
+
+# Build-Artefakte
+*.zip
+dist/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

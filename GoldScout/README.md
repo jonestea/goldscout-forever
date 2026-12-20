@@ -1,0 +1,43 @@
+# GoldScout (WoW Forever) – v0.1.1
+
+Findet Goldquellen aus zwei Datenquellen, die das Addon selbst sammelt:
+deine eigenen Droptables (beim Looten) und den Preisverlauf im Auktionshaus (beim AH-Besuch).
+
+## Installation
+1. Den Ordner `GoldScout` nach `World of Warcraft\_forever_\Interface\AddOns\` kopieren.
+2. Spiel starten (oder `/reload`), in der Addon-Liste aktivieren.
+3. `/gs` öffnet das Fenster.
+
+## Routine
+- **Einmal am Tag im Auktionshaus scannen:** Button „GoldScout-Scan“ oben rechts im AH-Fenster
+  oder `/gs scan`. Es wird nie automatisch gescannt. Blizzard erlaubt den Vollscan nur alle
+  15 Minuten – der Button zeigt den Countdown. Daraus entsteht der Preisverlauf.
+- **Normal farmen und looten.** Kills, Münzen, Drops und Kürschner-Ausbeute werden pro Mob mitgeschrieben.
+- Ab ca. **4 Tagen** Preisdaten erscheinen Kauf- und Trendvorschläge, ab **10 Kills** taucht ein Mob im Ranking auf.
+
+## Reiter
+| Reiter | Was er dir sagt |
+|---|---|
+| Kaufen | Items, die gerade deutlich unter ihrem 14-Tage-Median liegen, mit Gewinn nach 5 % AH-Gebühr. Fallende Preise werden konservativ gerechnet und mit (!) markiert. |
+| Verkaufen | Was in deinen Taschen gerade teuer ist, ins Rutschen kommt oder beim Händler mehr bringt als im AH. |
+| Schnäppchen | Einzelne Angebote aus dem letzten Scan unter 60 % des Medians – manuell im AH kaufen. |
+| Trends | Größte Preisbewegungen der letzten Tage mit Handlungstipp. |
+| Mobs | Gold pro Kill je Mob (Münzen + Drops + Kürschnern), bewertet mit AH-Preis oder Händlerpreis. |
+| Gebiete | Gold pro Stunde je Gebiet, gemessen an deiner echten Farmzeit. |
+
+Maus über eine Zeile = Begründung. Klick = 30-Tage-Preisverlauf unten im Fenster.
+Tooltips zeigen zusätzlich Marktpreis/Trend an Items und Gold pro Kill an Mobs.
+
+## Befehle
+- `/gs scan` – Scan manuell auslösen (AH muss offen sein)
+- `/gs rabatt 25` – Kaufvorschläge erst ab 25 % unter Median
+- `/gs gewinn 5` – Mindestgewinn 5 Silber pro Stück
+- `/gs kills 10` – Mindest-Kills fürs Mob-Ranking
+- `/gs status` – Datenbestand anzeigen
+- `/gs resetloot` – Loot-Daten löschen
+
+## Gut zu wissen
+- Preise werden **pro Markt** (Realm/Regelwerk + Fraktion) getrennt gespeichert, Droptables gelten überall.
+- Im Duo mit Reihum-Loot zählt GoldScout nur deine eigenen Loots als Basis, damit Dropchancen nicht zu niedrig ausfallen.
+- Das Addon kauft und verkauft **nichts automatisch** – es analysiert nur.
+- Daten liegen in `WTF\Account\<Account>\SavedVariables\GoldScout.lua` und werden beim Ausloggen/`/reload` geschrieben.

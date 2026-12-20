@@ -1,0 +1,295 @@
+-- GoldScout – Analysis: reine Rechenlogik (keine WoW-API), damit sie testbar bleibt
+local _, ns = ...
+local A = {}
+ns.Analysis = A
+
+---------------------------------------------------------------------------
+-- Speicherformat eines Tages: "min:markt:menge" (Kupfer, Kupfer, Stück)
+---------------------------------------------------------------------------
+function A.Encode(minPrice, market, qty)
+  return string.format("%d:%d:%d", math.floor(minPrice + 0.5), math.floor(market + 0.5), qty)
+end
+
+function A.Decode(s)
+  if type(s) ~= "string" then return end
+  local a, b, c = s:match("^(%d+):(%d+):(%d+)$")
+  if a then return tonumber(a), tonumber(b), tonumber(c) end
+end
+
+---------------------------------------------------------------------------
+-- Statistik
+---------------------------------------------------------------------------
+-- list: flach { stückpreis1, anzahl1, stückpreis2, anzahl2, ... }
+-- Markt = gewichteter Schnitt der günstigsten 15 % aller Einheiten
+-- (robust gegen einzelne Mondpreise und einzelne Lockangebote)
+function A.Stats(list)
+  if #list < 2 then return end
+  local entries, total = {}, 0
+  for i = 1, #list - 1, 2 do
+    entries[#entries + 1] = { list[i], list[i + 1] }
+    total = total + list[i + 1]
+  end
+  table.sort(entries, function(x, y) return x[1] < y[1] end)
+  local want = math.max(1, math.ceil(total * 0.15))
+  local got, sum = 0, 0
+  for _, e in ipairs(entries) do
+    local take = math.min(e[2], want - got)
+    sum = sum + take * e[1]
+    got = got + take
+    if got >= want then break end
+  end
+  return entries[1][1], sum / got, total
+end
+
+function A.Median(t)
+  local n = #t
+  if n == 0 then return end
+  local c = {}
+  for i = 1, n do c[i] = t[i] end
+  table.sort(c)
+  if n % 2 == 1 then return c[(n + 1) / 2] end
+  return (c[n / 2] + c[n / 2 + 1]) / 2
+end
+
+function A.Mean(t)
+  if #t == 0 then return end
+  local s = 0
+  for i = 1, #t do s = s + t[i] end
+  return s / #t
+end
+
+-- Werte aus dem Verlauf von (heute - toAgo) bis (heute - fromAgo)
+-- field: 1 = Minimum, 2 = Markt, 3 = Menge
+function A.Window(hist, today, fromAgo, toAgo, field)
+  local out = {}
+  for d = today - toAgo, today - fromAgo do
+    local mn, mk, q = A.Decode(hist[d])
+    if mk then
+      out[#out + 1] = (field == 1 and mn) or (field == 3 and q) or mk
+    end
+  end
+  return out
+end
+
+-- Jüngster Tageswert, höchstens maxAge Tage alt
+function A.Latest(hist, today, maxAge)
+  for d = today, today - (maxAge or 1), -1 do
+    local mn, mk, q = A.Decode(hist[d])
+    if mk then return mn, mk, q, d end
+  end
+end
+
+function A.ItemStats(hist, today)
+  local mn, mk, q = A.Latest(hist, today, 1)
+  if not mk then return end
+  local baseVals = A.Window(hist, today, 1, 14, 2)
+  local s = { min = mn, market = mk, qty = q, days = #baseVals }
+  s.base = A.Median(baseVals)
+  local recent = A.Window(hist, today, 0, 2, 2)
+  local older = A.Window(hist, today, 3, 14, 2)
+  if #recent >= 1 and #older >= 2 then
+    s.trend = A.Mean(recent) / A.Mean(older) - 1
+  end
+  s.avgQty = A.Mean(A.Window(hist, today, 0, 14, 3)) or q
+  return s
+end
+
+---------------------------------------------------------------------------
+-- Vorschläge
+---------------------------------------------------------------------------
+local function cut() return ns.AH_CUT or 0.05 end
+local function money(c) return ns.FormatMoney and ns.FormatMoney(c) or tostring(c) end
+local function pct(x) return ns.FormatPct and ns.FormatPct(x) or tostring(x) end
+
+-- Kaufen: aktuell deutlich unter dem 14-Tage-Median, genug Angebot,
+-- Gewinn nach AH-Gebühr über Schwelle. Fallende Preise werden abgewertet.
+function A.BuyList(prices, today, set)
+  local out = {}
+  for itemID, hist in pairs(prices) do
+    local s = A.ItemStats(hist, today)
+    if s and s.base and s.days >= set.minDays and s.market > 0 then
+      local discount = 1 - s.market / s.base
+      local falling = s.trend ~= nil and s.trend < -0.15
+      -- Fällt der Preis, ist der alte Median kein realistischer Wiederverkaufspreis:
+      -- dann konservativ mit dem Schnitt der letzten 3 Tage rechnen.
+      local resale = s.base
+      if falling then
+        resale = math.min(s.base, A.Mean(A.Window(hist, today, 0, 2, 2)) or s.base)
+      end
+      local profit = resale * (1 - cut()) - s.market
+      if discount >= set.minDiscount and profit >= set.minProfit then
+        local presence = math.min(1, s.days / 14)
+        local liquidity = math.sqrt(math.min(s.avgQty or 1, 100))
+        local score = profit * liquidity * presence * (falling and 0.4 or 1)
+        local why = {
+          string.format("Jetzt %s, sonst %s (%s)", money(s.market), money(s.base), pct(-discount)),
+          string.format("Gewinn nach Gebühr: ~%s pro Stück", money(profit)),
+          string.format("Ø %d Stück im AH, %d Tage Daten", math.floor((s.avgQty or 0) + 0.5), s.days),
+        }
+        if falling then
+          why[#why + 1] = "|cffff8040Achtung: Preis fällt seit Tagen (" .. pct(s.trend) .. ") – evtl. neues Preisniveau.|r"
+        end
+        out[#out + 1] = {
+          itemID = itemID, score = score, stats = s, profit = profit, discount = discount,
+          cols = { money(s.market), money(s.base), money(profit) }, why = why, warn = falling,
+        }
+      end
+    end
+  end
+  table.sort(out, function(a, b) return a.score > b.score end)
+  return out
+end
+
+-- Verkaufen: was in deinen Taschen gerade teuer ist, ins Rutschen kommt
+-- oder beim Händler mehr bringt als im AH
+function A.SellList(prices, today, set, bagItems, vendorFn)
+  local out = {}
+  for itemID, count in pairs(bagItems) do
+    local hist = prices[itemID]
+    local s = hist and A.ItemStats(hist, today)
+    local vendor = vendorFn and vendorFn(itemID) or 0
+    local entry
+    if s and s.base and s.days >= set.minDays and s.market >= s.base * 1.15 then
+      local gain = (s.market - s.base) * count
+      entry = { score = gain, tag = "Jetzt im AH",
+        why = { string.format("Preis %s über Median (%s statt %s)", pct(s.market / s.base - 1), money(s.market), money(s.base)),
+                string.format("Mehrerlös ggü. normal: ~%s für %d Stück", money(gain), count) } }
+    elseif s and vendor > 0 and s.market * (1 - cut()) < vendor then
+      local gain = (vendor - s.market * (1 - cut())) * count
+      entry = { score = gain, tag = "Händler",
+        why = { string.format("Händler zahlt %s, AH bringt nach Gebühr nur %s", money(vendor), money(s.market * (1 - cut()))) } }
+    elseif s and s.trend and s.trend < -0.15 and s.base then
+      entry = { score = s.market * count * 0.1, tag = "Bald verkaufen",
+        why = { string.format("Preis fällt (%s in den letzten Tagen) – besser jetzt als später", pct(s.trend)) } }
+    end
+    if entry then
+      entry.itemID = itemID
+      entry.stats = s
+      entry.cols = { tostring(count) .. "x", s and money(s.market) or "-", entry.tag }
+      out[#out + 1] = entry
+    end
+  end
+  table.sort(out, function(a, b) return a.score > b.score end)
+  return out
+end
+
+-- Trends: größte Bewegungen (letzte 3 Tage vs. Tage 3–14)
+function A.Movers(prices, today, set)
+  local out = {}
+  for itemID, hist in pairs(prices) do
+    local s = A.ItemStats(hist, today)
+    if s and s.trend and s.days >= set.minDays and math.abs(s.trend) >= 0.10 and (s.avgQty or 0) >= 3 then
+      local hint
+      if s.trend > 0.25 then
+        hint = "Steigt stark – Bestände jetzt verkaufen, nicht mehr einkaufen."
+      elseif s.trend > 0 then
+        hint = "Steigt – wenn du es farmst, lohnt sich gerade das Einstellen."
+      elseif s.trend < -0.25 then
+        hint = "Fällt stark – Finger weg beim Einkaufen, bis es sich fängt."
+      else
+        hint = "Fällt leicht – evtl. bald günstiger Einstiegspunkt."
+      end
+      out[#out + 1] = {
+        itemID = itemID, score = math.abs(s.trend) * math.sqrt(math.min(s.avgQty, 100)), stats = s,
+        cols = { money(s.market), pct(s.trend), string.format("%d Stk.", math.floor(s.avgQty + 0.5)) },
+        why = { hint }, warn = s.trend < 0,
+      }
+    end
+  end
+  table.sort(out, function(a, b) return a.score > b.score end)
+  return out
+end
+
+-- Schnäppchen aus dem aktuellen Scan: einzelne Angebote weit unter Median
+-- agg[itemID] = flache Liste {stückpreis, anzahl, ...}
+function A.Bargains(agg, prices, today, set)
+  local out = {}
+  for itemID, list in pairs(agg) do
+    local hist = prices[itemID]
+    local base = hist and A.Median(A.Window(hist, today, 1, 14, 2))
+    local days = hist and #A.Window(hist, today, 1, 14, 2) or 0
+    if base and days >= set.minDays then
+      local limit = base * set.dealRatio
+      local qty, cheapest, cost = 0, nil, 0
+      for i = 1, #list - 1, 2 do
+        if list[i] <= limit then
+          qty = qty + list[i + 1]
+          cost = cost + list[i] * list[i + 1]
+          if not cheapest or list[i] < cheapest then cheapest = list[i] end
+        end
+      end
+      if qty > 0 then
+        local avg = cost / qty
+        local profit = (base * (1 - cut()) - avg) * qty
+        if profit >= set.minProfit then
+          out[#out + 1] = { itemID = itemID, qty = qty, price = cheapest, avg = avg, base = base, profit = profit }
+        end
+      end
+    end
+  end
+  table.sort(out, function(a, b) return a.profit > b.profit end)
+  return out
+end
+
+---------------------------------------------------------------------------
+-- Farmen: Gold pro Kill pro Mob und Gold pro Stunde pro Gebiet
+---------------------------------------------------------------------------
+-- Nenner: Kills, solange du die meisten Leichen selbst lootest.
+-- Lootest du deutlich weniger (Gruppe/Duo mit Reihum-Loot), zählen nur deine Loots.
+function A.MobValue(m, valueFn)
+  local denom = m.kills or 0
+  if (m.loots or 0) > 0 and (denom == 0 or m.loots < 0.7 * denom) then denom = m.loots end
+  if denom == 0 then return end
+  local items, gather = 0, 0
+  local top, topVal = nil, 0
+  for id, q in pairs(m.items or {}) do
+    local v = q * valueFn(id)
+    items = items + v
+    if v > topVal then top, topVal = id, v end
+  end
+  for id, q in pairs(m.gather or {}) do
+    local v = q * valueFn(id)
+    gather = gather + v
+    if v > topVal then top, topVal = id, v end
+  end
+  local coin = (m.money or 0) / denom
+  items, gather = items / denom, gather / denom
+  return { total = coin + items + gather, coin = coin, items = items, gather = gather,
+           samples = denom, topItem = top, topShare = (topVal / denom) / math.max(coin + items + gather, 1) }
+end
+
+function A.MobList(mobs, set, valueFn)
+  local out = {}
+  for npcID, m in pairs(mobs) do
+    local v = A.MobValue(m, valueFn)
+    if v and v.samples >= set.minSamples then
+      v.npcID, v.name, v.zone = npcID, m.name or ("NPC " .. npcID), m.zone
+      out[#out + 1] = v
+    end
+  end
+  table.sort(out, function(a, b) return a.total > b.total end)
+  return out
+end
+
+function A.ZoneList(zones, mobs, set, valueFn)
+  local out = {}
+  local cache = {}
+  for name, z in pairs(zones) do
+    if (z.time or 0) >= 300 then
+      local value, kills = 0, 0
+      for npcID, n in pairs(z.mobs or {}) do
+        local m = mobs[npcID]
+        if m then
+          if cache[npcID] == nil then cache[npcID] = A.MobValue(m, valueFn) or false end
+          local v = cache[npcID]
+          if v then value = value + v.total * n end
+        end
+        kills = kills + n
+      end
+      out[#out + 1] = { zone = name, perHour = value / z.time * 3600, kills = kills,
+                        killsPerHour = kills / z.time * 3600, time = z.time }
+    end
+  end
+  table.sort(out, function(a, b) return a.perHour > b.perHour end)
+  return out
+end

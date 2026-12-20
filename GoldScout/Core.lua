@@ -1,0 +1,209 @@
+-- GoldScout – Core: Namespace, Datenbank, Hilfsfunktionen, Events, Slash-Befehle
+local ADDON, ns = ...
+
+ns.VERSION = "0.1.1"
+ns.AH_CUT = 0.05          -- Auktionshausgebühr beim Verkauf
+ns.HISTORY_DAYS = 30      -- so viele Tage Preisverlauf werden behalten
+
+local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+ns.GetItemInfo = GetItemInfo
+
+---------------------------------------------------------------------------
+-- Hilfsfunktionen
+---------------------------------------------------------------------------
+function ns.Print(...)
+  print("|cffffd200GoldScout:|r", ...)
+end
+
+-- Tagesnummer (UTC). Alle Preise eines Tages landen unter diesem Schlüssel.
+function ns.Today()
+  return math.floor(time() / 86400)
+end
+
+function ns.FormatMoney(c)
+  if not c then return "-" end
+  c = math.floor(c + 0.5)
+  local neg = c < 0
+  if neg then c = -c end
+  local g = math.floor(c / 10000)
+  local s = math.floor((c % 10000) / 100)
+  local cu = c % 100
+  local out
+  if g > 0 then
+    out = string.format("%dg %02ds", g, s)
+  elseif s > 0 then
+    out = string.format("%ds %02dc", s, cu)
+  else
+    out = string.format("%dc", cu)
+  end
+  return (neg and "-" or "") .. out
+end
+
+function ns.FormatPct(x)
+  if not x then return "-" end
+  local p = math.floor(x * 100 + (x >= 0 and 0.5 or -0.5))
+  return (p > 0 and "+" or "") .. p .. " %"
+end
+
+function ns.NpcIDFromGUID(guid)
+  if not guid then return end
+  local unitType, _, _, _, _, npcID = strsplit("-", guid)
+  if unitType == "Creature" or unitType == "Vehicle" then
+    return tonumber(npcID)
+  end
+end
+
+function ns.ItemIDFromLink(link)
+  if link then return tonumber(link:match("item:(%d+)")) end
+end
+
+function ns.ItemName(itemID)
+  local name, _, quality = GetItemInfo(itemID)
+  if name then
+    local color = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality or 1]
+    return (color and color.hex or "|cffffffff") .. name .. "|r", true
+  end
+  if C_Item and C_Item.RequestLoadItemDataByID then
+    C_Item.RequestLoadItemDataByID(itemID)
+  end
+  return "Item #" .. itemID, false
+end
+
+function ns.ItemIcon(itemID)
+  if C_Item and C_Item.GetItemIconByID then
+    return C_Item.GetItemIconByID(itemID)
+  end
+  return GetItemIcon and GetItemIcon(itemID)
+end
+
+function ns.VendorPrice(itemID)
+  local sell = select(11, GetItemInfo(itemID))
+  return sell or 0
+end
+
+-- Wert eines Items für dich: max(AH-Marktpreis nach Gebühr, Händlerpreis)
+function ns.ItemValue(itemID)
+  local ah = 0
+  local hist = ns.realm and ns.realm.prices[itemID]
+  if hist then
+    local _, market = ns.Analysis.Latest(hist, ns.Today(), ns.HISTORY_DAYS)
+    if market then ah = market * (1 - ns.AH_CUT) end
+  end
+  local vendor = ns.VendorPrice(itemID)
+  if ah >= vendor then return ah, "AH" end
+  return vendor, "Händler"
+end
+
+---------------------------------------------------------------------------
+-- Datenbank
+---------------------------------------------------------------------------
+local DEFAULT_SETTINGS = {
+  minDiscount = 0.20,   -- Kaufvorschlag ab 20 % unter Median
+  minProfit   = 200,    -- mind. 2 Silber Gewinn pro Stück nach Gebühr
+  minDays     = 4,      -- mind. 4 Tage Preisdaten
+  minSamples  = 10,     -- mind. 10 Kills, bevor ein Mob im Ranking auftaucht
+  dealRatio   = 0.60,   -- Schnäppchen: Angebot ≤ 60 % des Medians
+}
+
+local function InitDB()
+  GoldScoutDB = GoldScoutDB or {}
+  local db = GoldScoutDB
+  db.version = 1
+  db.realms = db.realms or {}
+  db.mobs = db.mobs or {}     -- Droptables sind überall gleich -> nicht pro Markt
+  db.zones = db.zones or {}
+  db.settings = db.settings or {}
+  for k, v in pairs(DEFAULT_SETTINGS) do
+    if db.settings[k] == nil then db.settings[k] = v end
+  end
+
+  -- Märkte sind pro Regelwerk/Fraktion getrennt
+  local key = (GetRealmName() or "?") .. " - " .. (UnitFactionGroup("player") or "?")
+  db.realms[key] = db.realms[key] or {}
+  local r = db.realms[key]
+  r.prices = r.prices or {}     -- [itemID] = { [tag] = "min:markt:menge" }
+  r.bargains = r.bargains or {}
+  r.lastScan = r.lastScan or 0
+  r.lastScanCount = r.lastScanCount or 0
+
+  ns.db, ns.realm, ns.realmKey = db, r, key
+end
+
+---------------------------------------------------------------------------
+-- Event-Verteilung
+---------------------------------------------------------------------------
+local frame = CreateFrame("Frame")
+ns.frame = frame
+ns.handlers = {}
+ns.initFns = {}
+
+function ns.On(event, fn)
+  if not ns.handlers[event] then
+    ns.handlers[event] = {}
+    frame:RegisterEvent(event)
+  end
+  table.insert(ns.handlers[event], fn)
+end
+
+function ns.OnInit(fn)
+  table.insert(ns.initFns, fn)
+end
+
+frame:SetScript("OnEvent", function(_, event, ...)
+  local list = ns.handlers[event]
+  if not list then return end
+  for _, fn in ipairs(list) do
+    local ok, err = pcall(fn, ...)
+    if not ok then ns.Print("|cffff4040Fehler (" .. event .. "):|r " .. tostring(err)) end
+  end
+end)
+
+ns.On("PLAYER_LOGIN", function()
+  InitDB()
+  for _, fn in ipairs(ns.initFns) do fn() end
+  ns.Print("v" .. ns.VERSION .. " geladen – Markt: " .. ns.realmKey .. ". Öffnen mit /gs")
+end)
+
+---------------------------------------------------------------------------
+-- Slash-Befehle
+---------------------------------------------------------------------------
+SLASH_GOLDSCOUT1 = "/gs"
+SLASH_GOLDSCOUT2 = "/goldscout"
+SlashCmdList.GOLDSCOUT = function(msg)
+  msg = (msg or ""):lower()
+  local cmd, arg = msg:match("^(%S*)%s*(.-)$")
+  local s = ns.db and ns.db.settings
+  if cmd == "" then
+    ns.UI:Toggle()
+  elseif cmd == "scan" then
+    ns.StartScan(true)
+  elseif cmd == "rabatt" and tonumber(arg) then
+    s.minDiscount = tonumber(arg) / 100
+    ns.Print("Kaufvorschläge ab " .. arg .. " % unter Median.")
+  elseif cmd == "gewinn" and tonumber(arg) then
+    s.minProfit = math.floor(tonumber(arg) * 100)
+    ns.Print("Mindestgewinn pro Stück: " .. ns.FormatMoney(s.minProfit))
+  elseif cmd == "kills" and tonumber(arg) then
+    s.minSamples = tonumber(arg)
+    ns.Print("Mobs erscheinen ab " .. arg .. " Kills im Ranking.")
+  elseif cmd == "status" then
+    local items = 0
+    for _ in pairs(ns.realm.prices) do items = items + 1 end
+    local mobs = 0
+    for _ in pairs(ns.db.mobs) do mobs = mobs + 1 end
+    ns.Print(string.format("Markt %s: %d Items mit Preisverlauf, %d Mobs erfasst. Letzter Scan: %s",
+      ns.realmKey, items, mobs, ns.realm.lastScan > 0 and date("%d.%m. %H:%M", ns.realm.lastScan) or "nie"))
+  elseif cmd == "resetloot" then
+    wipe(ns.db.mobs); wipe(ns.db.zones)
+    ns.Print("Loot- und Gebietsdaten gelöscht.")
+  else
+    ns.Print("Befehle:")
+    print("  /gs – Fenster öffnen")
+    print("  /gs scan – AH-Vollscan (Auktionshaus muss offen sein, max. alle 15 Min.)")
+    print("  /gs rabatt 25 – Kaufvorschläge ab 25 % unter Median")
+    print("  /gs gewinn 5 – Mindestgewinn 5 Silber pro Stück")
+    print("  /gs kills 10 – Mindest-Kills für das Farm-Ranking")
+    print("  /gs status – Datenbestand anzeigen")
+    print("  /gs resetloot – Loot-Daten löschen")
+  end
+end
