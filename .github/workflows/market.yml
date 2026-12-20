@@ -1,0 +1,80 @@
+name: Marktdaten
+
+# Holt stündlich die Auktionsdaten aller Forever-Auktionshäuser (Blizzard Battle.net API),
+# führt den Verlauf im Branch "data" fort und veröffentlicht die Web-App über GitHub Pages.
+# Voraussetzungen (einmalig): Repo-Secrets BLIZZARD_CLIENT_ID / BLIZZARD_CLIENT_SECRET,
+# Settings → Pages → Source: "GitHub Actions". Optional Repo-Variable REGIONS (Standard: eu).
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: market
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Zugangsdaten prüfen
+        env:
+          ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+        run: |
+          if [ -z "$ID" ] || [ -z "$SECRET" ]; then
+            echo "::error::Repo-Secrets BLIZZARD_CLIENT_ID und BLIZZARD_CLIENT_SECRET fehlen. Anleitung: web/README.md"
+            exit 1
+          fi
+
+      - name: Bisherigen Verlauf laden (Branch data)
+        run: |
+          mkdir -p store
+          if git ls-remote --exit-code --heads origin data >/dev/null; then
+            git fetch --depth 1 origin data
+            git --work-tree=store checkout origin/data -- .
+            git reset -q
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Auktionsdaten abrufen
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+          REGIONS: ${{ vars.REGIONS || 'eu' }}
+          STORE: store
+          OUT: _site/data
+        run: python pipeline/run.py
+
+      - name: Verlauf sichern (Branch data, ohne Historie)
+        run: |
+          cd store
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Marktdaten $(date -u +%F' '%H:%M) UTC"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+
+      - name: Webseite zusammenstellen
+        run: cp web/index.html web/app.js web/analysis.js web/style.css _site/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

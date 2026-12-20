@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GoldScout – Marktkontor für WoW Forever</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>GoldScout</h1>
+      <p class="tagline">Marktkontor für WoW Forever</p>
+    </div>
+    <div class="market-pick">
+      <label>Region
+        <select id="region"></select>
+      </label>
+      <label>Auktionshaus
+        <select id="house"></select>
+      </label>
+      <button type="button" id="find-house" class="link-button">Welches ist meins?</button>
+    </div>
+  </header>
+
+  <div class="status" id="status" role="status"></div>
+
+  <div class="layout">
+    <nav class="ledger-tabs" aria-label="Ansichten">
+      <button type="button" data-view="buy" class="tab">Einkaufen</button>
+      <button type="button" data-view="sell" class="tab">Verkaufen</button>
+      <button type="button" data-view="trends" class="tab">Trends</button>
+      <button type="button" data-view="deals" class="tab">Schnäppchen</button>
+      <button type="button" data-view="farm" class="tab">Farmen</button>
+    </nav>
+
+    <main class="sheet">
+      <div class="sheet-head">
+        <div>
+          <h2 id="view-title"></h2>
+          <p id="view-intro" class="intro"></p>
+        </div>
+        <button type="button" id="settings-toggle" class="link-button" aria-expanded="false" aria-controls="settings">Schwellen anpassen</button>
+      </div>
+
+      <form id="settings" class="settings" hidden>
+        <label>Mind. Rabatt <input type="number" id="set-discount" min="5" max="90" step="5"> %</label>
+        <label>Mind. Gewinn pro Stück <input type="number" id="set-profit" min="0" step="1"> Silber</label>
+        <label>Mind. Verkäufe pro Tag <input type="number" id="set-sold" min="0" step="0.5"></label>
+        <button type="button" id="settings-reset" class="link-button">Standard</button>
+      </form>
+
+      <div id="sell-check" class="sell-check" hidden>
+        <label for="sell-search">Was soll ich mit diesem Item machen?</label>
+        <input type="search" id="sell-search" placeholder="Itemname, z. B. Thick Leather" autocomplete="off" list="item-names">
+      </div>
+
+      <div class="table-wrap">
+        <table id="table">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p id="empty" class="empty" hidden></p>
+      <button type="button" id="more" class="more" hidden>Weitere anzeigen</button>
+    </main>
+
+    <aside class="detail" id="detail" aria-live="polite" hidden>
+      <button type="button" class="close" id="detail-close" aria-label="Detail schließen">×</button>
+      <div id="detail-body"></div>
+    </aside>
+  </div>
+
+  <datalist id="item-names"></datalist>
+
+  <dialog id="house-dialog">
+    <form method="dialog" class="house-form">
+      <h2>Welches Auktionshaus ist meins?</h2>
+      <p>Schau im Spiel bei einem Item nach dem günstigsten Angebot und trag es hier ein. Am besten ein Material, das viel gehandelt wird, etwa Linen Cloth oder Copper Ore.</p>
+      <label>Item <input type="search" id="hf-item" list="item-names" autocomplete="off" required></label>
+      <fieldset class="coin-input">
+        <legend>Günstigstes Angebot im Spiel</legend>
+        <label><input type="number" id="hf-g" min="0" value="0"> g</label>
+        <label><input type="number" id="hf-s" min="0" max="99" value="0"> s</label>
+        <label><input type="number" id="hf-c" min="0" max="99" value="0"> c</label>
+      </fieldset>
+      <div id="hf-result" class="hf-result"></div>
+      <div class="dialog-actions">
+        <button type="button" id="hf-run" class="primary">Häuser vergleichen</button>
+        <button value="close" class="link-button">Schließen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="foot">
+    <p>Preise stündlich aus der Battle.net API von Blizzard Entertainment. GoldScout ist ein Fanprojekt und nicht mit Blizzard verbunden.
+    Item-Links führen zu <a href="https://www.wowhead.com/forever" rel="noopener">Wowhead</a>. Quellcode: <a href="https://github.com/jonestea/goldscout-forever" rel="noopener">goldscout-forever</a>.</p>
+  </footer>
+
+  <script src="analysis.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

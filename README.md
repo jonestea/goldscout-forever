@@ -1,5 +1,10 @@
 # GoldScout für WoW Forever
 
+Zwei Teile:
+- **Web-App** (`web/`, `pipeline/`): stündliche Auktionsdaten aller Forever-Auktionshäuser über die Blizzard-API,
+  Preisverlauf, Kauf-/Verkaufsempfehlungen, Trends und Schnäppchen. Einrichtung: [web/README.md](web/README.md)
+- **Addon** (`GoldScout/`): AH-Reiter mit Taschenvorschlägen direkt im Spiel.
+
 Addon, das Goldquellen findet – aus Daten, die es selbst im Spiel sammelt:
 
 - **Eigene Droptables:** Kills, Münzen, Drops und Kürschner-Ausbeute pro Mob → Gold pro Kill und Gold pro Stunde je Gebiet.
@@ -32,6 +37,8 @@ Bedienung und Befehle: [GoldScout/README.md](GoldScout/README.md)
 pip install lupa
 python tests/run_tests.py GoldScout   # Syntax + Analyse-Logik
 python tests/run_smoke.py             # alle Module gegen nachgebaute WoW-API
+python tests/test_pipeline.py         # Web-Pipeline gegen nachgebaute Blizzard-API
+node tests/test_analysis.js           # Bewertungslogik der Web-App
 ```
 
 Die Tests laufen bei jedem Push automatisch (GitHub Actions).
@@ -45,3 +52,7 @@ und legt Tag und Release automatisch an (Text aus dem CHANGELOG). Kein manuelles
 Frühe Version, bisher nur gegen eine nachgebaute API getestet. Größte offene Frage: ob der Forever-Client
 beim AH-Vollscan (`C_AuctionHouse.GetReplicateItemInfo`) dieselbe Rückgabe-Reihenfolge wie Retail liefert.
 Wenn nicht, meldet das Addon das nach dem ersten Scan im Chat.
+
+## Lizenz
+
+Code: GPL-3.0 (`LICENSE`). Daten: siehe [LICENSE-DATA.md](LICENSE-DATA.md).
