@@ -231,7 +231,10 @@ end
 
 function UI:Toggle()
   ns.Mark("GoldScout-Fenster geöffnet/geschlossen")
-  if not ns.realm then return end
+  if not ns.realm then
+    ns.Print("Noch nicht bereit – bitte nach dem Einloggen kurz warten oder /reload.")
+    return
+  end
   self:Create()
   if self.f:IsShown() then
     self.f:Hide()

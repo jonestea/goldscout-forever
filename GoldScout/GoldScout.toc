@@ -2,8 +2,10 @@
 ## Title: GoldScout
 ## Notes: Findet Goldquellen: eigene Droptables, AH-Preisverlauf, Kauf-/Verkaufsvorschläge und Farmspots.
 ## Author: jonestea
-## Version: 0.1.3
+## Version: 0.1.4
 ## SavedVariables: GoldScoutDB
+## IconTexture: Interface\Icons\INV_Misc_Coin_02
+## AddonCompartmentFunc: GoldScout_OnAddonCompartmentClick
 
 Core.lua
 Analysis.lua
@@ -11,3 +13,4 @@ Loot.lua
 Auction.lua
 Tooltip.lua
 UI.lua
+Minimap.lua

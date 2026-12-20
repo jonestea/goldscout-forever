@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4
+- Minimap-Button (Linksklick: Fenster, Rechtsklick: AH-Scan, verschiebbar), `/gs minimap` zum Ein-/Ausblenden.
+- Eintrag im Addon-Menü der Minimap.
+- Hinweis im Chat, falls das Fenster vor dem Einloggen-Abschluss geöffnet wird.
+
 ## 0.1.3
 - Fix: `ADDON_ACTION_FORBIDDEN` beim Laden. WoW Forever sperrt `COMBAT_LOG_EVENT_UNFILTERED` für Addons;
   dadurch brach das Loot-Modul ab und es wurde kein Loot erfasst.

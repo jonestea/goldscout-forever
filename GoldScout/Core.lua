@@ -1,7 +1,7 @@
 -- GoldScout – Core: Namespace, Datenbank, Hilfsfunktionen, Events, Slash-Befehle
 local ADDON, ns = ...
 
-ns.VERSION = "0.1.3"
+ns.VERSION = "0.1.4"
 ns.AH_CUT = 0.05          -- Auktionshausgebühr beim Verkauf
 ns.HISTORY_DAYS = 30      -- so viele Tage Preisverlauf werden behalten
 
@@ -181,7 +181,7 @@ ns.On("ADDON_ACTION_FORBIDDEN", function(addon, func) OnBlocked("FORBIDDEN", add
 ns.On("PLAYER_LOGIN", function()
   InitDB()
   for _, fn in ipairs(ns.initFns) do fn() end
-  ns.Print("v" .. ns.VERSION .. " geladen – Markt: " .. ns.realmKey .. ". Öffnen mit /gs")
+  ns.Print("v" .. ns.VERSION .. " geladen – Markt: " .. ns.realmKey .. ". Öffnen mit /gs oder Minimap-Button")
 end)
 
 ---------------------------------------------------------------------------
@@ -213,6 +213,9 @@ SlashCmdList.GOLDSCOUT = function(msg)
     for _ in pairs(ns.db.mobs) do mobs = mobs + 1 end
     ns.Print(string.format("Markt %s: %d Items mit Preisverlauf, %d Mobs erfasst. Letzter Scan: %s",
       ns.realmKey, items, mobs, ns.realm.lastScan > 0 and date("%d.%m. %H:%M", ns.realm.lastScan) or "nie"))
+  elseif cmd == "minimap" then
+    ns.SetMinimapButtonShown(ns.db.settings.minimapHide)
+    ns.Print("Minimap-Button " .. (ns.db.settings.minimapHide and "ausgeblendet." or "eingeblendet."))
   elseif cmd == "fehler" then
     local list = ns.db.blocked or {}
     if #list == 0 then ns.Print("Keine blockierten Aktionen aufgezeichnet.") end
@@ -223,6 +226,7 @@ SlashCmdList.GOLDSCOUT = function(msg)
   else
     ns.Print("Befehle:")
     print("  /gs – Fenster öffnen")
+    print("  /gs minimap – Minimap-Button ein-/ausblenden")
     print("  /gs scan – AH-Vollscan (Auktionshaus muss offen sein, max. alle 15 Min.)")
     print("  /gs rabatt 25 – Kaufvorschläge ab 25 % unter Median")
     print("  /gs gewinn 5 – Mindestgewinn 5 Silber pro Stück")

@@ -1,4 +1,4 @@
-# GoldScout (WoW Forever) – v0.1.3
+# GoldScout (WoW Forever) – v0.1.4
 
 Findet Goldquellen aus zwei Datenquellen, die das Addon selbst sammelt:
 deine eigenen Droptables (beim Looten) und den Preisverlauf im Auktionshaus (beim AH-Besuch).
@@ -6,7 +6,8 @@ deine eigenen Droptables (beim Looten) und den Preisverlauf im Auktionshaus (bei
 ## Installation
 1. Den Ordner `GoldScout` nach `World of Warcraft\_forever_\Interface\AddOns\` kopieren.
 2. Spiel starten (oder `/reload`), in der Addon-Liste aktivieren.
-3. `/gs` öffnet das Fenster.
+3. Öffnen: **Minimap-Button** (Goldmünze, Linksklick), Eintrag im **Addon-Menü** der Minimap, oder `/gs` bzw. `/goldscout`.
+   Rechtsklick auf den Minimap-Button startet den AH-Scan.
 
 ## Routine
 - **Einmal am Tag im Auktionshaus scannen:** Button „GoldScout-Scan“ oben rechts im AH-Fenster
@@ -29,6 +30,8 @@ Maus über eine Zeile = Begründung. Klick = 30-Tage-Preisverlauf unten im Fenst
 Tooltips zeigen zusätzlich Marktpreis/Trend an Items und Gold pro Kill an Mobs.
 
 ## Befehle
+- `/gs` oder `/goldscout` – Fenster öffnen/schließen
+- `/gs minimap` – Minimap-Button ein-/ausblenden
 - `/gs scan` – Scan manuell auslösen (AH muss offen sein)
 - `/gs rabatt 25` – Kaufvorschläge erst ab 25 % unter Median
 - `/gs gewinn 5` – Mindestgewinn 5 Silber pro Stück

@@ -24,7 +24,7 @@ _G.CreateFrame = function()
   f.RegisterEvent = function(self, e) events[e] = self end
   return f
 end
-UIParent = Widget(); GameTooltip = Widget(); UISpecialFrames = {}; AuctionHouseFrame = Widget()
+UIParent = Widget(); GameTooltip = Widget(); Minimap = Widget(); UISpecialFrames = {}; AuctionHouseFrame = Widget()
 NUM_BAG_SLOTS = 4
 function time() return now end
 function GetTime() return clock end
@@ -87,7 +87,7 @@ C_AuctionHouse = {
 
 -- Addon laden
 local ns = {}
-for _, f in ipairs({ "Core.lua", "Analysis.lua", "Loot.lua", "Auction.lua", "Tooltip.lua", "UI.lua" }) do
+for _, f in ipairs({ "Core.lua", "Analysis.lua", "Loot.lua", "Auction.lua", "Tooltip.lua", "UI.lua", "Minimap.lua" }) do
   assert(loadfile(ADDON_DIR .. "/" .. f))("GoldScout", ns)
 end
 local function fire(e, ...) local fr = events[e]; assert(fr, "Event nicht registriert: " .. e); fr.scripts.OnEvent(fr, e, ...) end
@@ -141,6 +141,11 @@ fire("ADDON_ACTION_BLOCKED", "GoldScout", "TestFunktion()")
 fire("ADDON_ACTION_BLOCKED", "AnderesAddon", "Egal()")
 assert(#GoldScoutDB.blocked == 1 and GoldScoutDB.blocked[1]:find("TestFunktion"), "Blockiert-Protokoll")
 SlashCmdList.GOLDSCOUT("fehler")
+SlashCmdList.GOLDSCOUT("minimap")
+assert(GoldScoutDB.settings.minimapHide == true, "Minimap ausblenden")
+SlashCmdList.GOLDSCOUT("minimap")
+assert(GoldScoutDB.settings.minimapHide == false, "Minimap einblenden")
+GoldScout_OnAddonCompartmentClick("GoldScout", "LeftButton")
 SlashCmdList.GOLDSCOUT("status")
 SlashCmdList.GOLDSCOUT("help")
 for _, l in ipairs(printed) do io.write("  > ", l, "\n") end
