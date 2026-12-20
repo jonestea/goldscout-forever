@@ -1,7 +1,7 @@
 -- GoldScout – Core: Namespace, Datenbank, Hilfsfunktionen, Events, Slash-Befehle
 local ADDON, ns = ...
 
-ns.VERSION = "0.1.2"
+ns.VERSION = "0.1.3"
 ns.AH_CUT = 0.05          -- Auktionshausgebühr beim Verkauf
 ns.HISTORY_DAYS = 30      -- so viele Tage Preisverlauf werden behalten
 

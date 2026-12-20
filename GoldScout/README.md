@@ -1,4 +1,4 @@
-# GoldScout (WoW Forever) – v0.1.2
+# GoldScout (WoW Forever) – v0.1.3
 
 Findet Goldquellen aus zwei Datenquellen, die das Addon selbst sammelt:
 deine eigenen Droptables (beim Looten) und den Preisverlauf im Auktionshaus (beim AH-Besuch).
@@ -39,6 +39,8 @@ Tooltips zeigen zusätzlich Marktpreis/Trend an Items und Gold pro Kill an Mobs.
 
 ## Gut zu wissen
 - Preise werden **pro Markt** (Realm/Regelwerk + Fraktion) getrennt gespeichert, Droptables gelten überall.
-- Im Duo mit Reihum-Loot zählt GoldScout nur deine eigenen Loots als Basis, damit Dropchancen nicht zu niedrig ausfallen.
+- WoW Forever sperrt das Kampflog für Addons. Ein „Kill“ ist deshalb eine Leiche, die **du selbst lootest**.
+  Im Duo mit Reihum-Loot zählen also nur deine Loots – die Dropchancen stimmen trotzdem.
+  Leichen ganz ohne Beute kann man nicht looten; die Werte pro Kill sind dadurch minimal zu optimistisch.
 - Das Addon kauft und verkauft **nichts automatisch** – es analysiert nur.
 - Daten liegen in `WTF\Account\<Account>\SavedVariables\GoldScout.lua` und werden beim Ausloggen/`/reload` geschrieben.

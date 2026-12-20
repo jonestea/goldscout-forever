@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3
+- Fix: `ADDON_ACTION_FORBIDDEN` beim Laden. WoW Forever sperrt `COMBAT_LOG_EVENT_UNFILTERED` für Addons;
+  dadurch brach das Loot-Modul ab und es wurde kein Loot erfasst.
+- Kills werden jetzt beim Looten gezählt (eine selbst gelootete Leiche = ein Kill).
+- Mob-Namen kommen aus Ziel/Mouseover beim Looten oder aus dem Tooltip.
+- Tooltip-Erweiterungen sind gegen Fehler abgesichert.
+
 ## 0.1.2
 - Diagnose für „GoldScout has been blocked from an action“: Das Addon zeichnet die blockierte
   Blizzard-Funktion, die letzte eigene Aktion und den Kampfstatus auf. Anzeigen mit `/gs fehler`.

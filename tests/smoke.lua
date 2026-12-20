@@ -32,6 +32,9 @@ function date(...) return os.date(...) end
 function GetRealmName() return "Forever-Normal" end
 function UnitFactionGroup() return "Horde" end
 function GetRealZoneText() return "Brachland" end
+local currentTarget
+function UnitGUID(u) return u == "target" and currentTarget or nil end
+function UnitName(u) return u == "target" and "Ebenenschreiter" or nil end
 function wipe(t) for k in pairs(t) do t[k] = nil end return t end
 function tinsert(t, v) table.insert(t, v) end
 function strsplit(sep, s) local out = {} for p in (s .. sep):gmatch("(.-)" .. sep:gsub("%-", "%%-")) do out[#out+1] = p end return unpack(out) end
@@ -113,8 +116,7 @@ assert(ns.realm.prices[2318], "Preise gespeichert")
 for k = 1, 12 do
   local guid = "Creature-0-1-2-3-3035-" .. k
   clock = clock + 30
-  cle = { 0, "PARTY_KILL", false, "Player-1", "Ich", 0x511, 0, guid, "Ebenenschreiter" }
-  fire("COMBAT_LOG_EVENT_UNFILTERED")
+  currentTarget = guid
   loot = { { type = 1, link = "|Hitem:2318::|h", guid = guid, qty = 2 }, { type = 2, guid = guid, qty = 1 } }
   fire("LOOT_READY")
   money = money + 150
@@ -122,8 +124,10 @@ for k = 1, 12 do
   loot = { { type = 1, link = "|Hitem:4306::|h", guid = guid, qty = 1 } }
   fire("LOOT_READY"); fire("LOOT_CLOSED"); runTimers()
 end
+assert(events["COMBAT_LOG_EVENT_UNFILTERED"] == nil, "Kampflog ist in Forever gesperrt und darf nicht abonniert werden")
 local m = GoldScoutDB.mobs[3035]
 assert(m.kills == 12 and m.loots == 12 and m.gathers == 12 and m.money == 1800, "Loot-Daten")
+assert(m.name == "Ebenenschreiter", "Mob-Name aus Ziel")
 
 -- Fenster öffnen, alle Tabs
 SlashCmdList.GOLDSCOUT("")

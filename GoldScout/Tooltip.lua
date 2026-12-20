@@ -24,9 +24,13 @@ end
 local function AddUnitLines(tt, guid)
   ns.Mark("Mob-Tooltip")
   if not (ns.db and guid and tt.AddLine) then return end
-  local npcID = ns.NpcIDFromGUID(guid)
-  local m = npcID and ns.db.mobs[npcID]
+  local ok, npcID = pcall(ns.NpcIDFromGUID, guid)
+  local m = ok and npcID and ns.db.mobs[npcID]
   if not m then return end
+  if not m.name and tt.GetUnit then
+    local name = tt:GetUnit()
+    if name then m.name = name end
+  end
   local v = ns.Analysis.MobValue(m, ns.ItemValue)
   if not v then return end
   local txt = string.format("|cffffd200GoldScout:|r ~%s pro Kill (%d Kills)", ns.FormatMoney(v.total), v.samples)
@@ -39,7 +43,7 @@ end
 ns.OnInit(function()
   if TooltipDataProcessor and Enum and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt, data)
-      if data and data.id then AddItemLines(tt, data.id) end
+      if data and data.id then pcall(AddItemLines, tt, data.id) end
     end)
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tt, data)
       local guid = data and data.guid
@@ -47,7 +51,7 @@ ns.OnInit(function()
         local _, unit = tt:GetUnit()
         guid = unit and UnitGUID(unit)
       end
-      AddUnitLines(tt, guid)
+      pcall(AddUnitLines, tt, guid)
     end)
   else
     GameTooltip:HookScript("OnTooltipSetItem", function(tt)

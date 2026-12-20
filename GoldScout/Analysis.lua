@@ -234,8 +234,8 @@ end
 ---------------------------------------------------------------------------
 -- Farmen: Gold pro Kill pro Mob und Gold pro Stunde pro Gebiet
 ---------------------------------------------------------------------------
--- Nenner: Kills, solange du die meisten Leichen selbst lootest.
--- Lootest du deutlich weniger (Gruppe/Duo mit Reihum-Loot), zählen nur deine Loots.
+-- Nenner: Kills. Seit 0.1.3 ist ein Kill = eine selbst gelootete Leiche (Kampflog ist gesperrt).
+-- Ältere Daten mit mehr Kills als Loots (Duo/Reihum-Loot) werden über die Loots korrigiert.
 function A.MobValue(m, valueFn)
   local denom = m.kills or 0
   if (m.loots or 0) > 0 and (denom == 0 or m.loots < 0.7 * denom) then denom = m.loots end
