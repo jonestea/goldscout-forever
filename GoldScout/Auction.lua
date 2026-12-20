@@ -31,6 +31,7 @@ function ns.StartScan(manual)
     return
   end
   scanning = true
+  ns.Mark("AH-Scan gestartet")
   ns.Print("AH-Vollscan gestartet …")
   C_AuctionHouse.ReplicateItems()
 end
@@ -78,6 +79,7 @@ end
 
 ns.On("AUCTION_HOUSE_SHOW", function()
   ns.ahOpen = true
+  ns.Mark("AH geöffnet, Button angelegt")
   CreateAHButton()
   UpdateAHButton()
   if SecondsUntilScan() <= 0 and ns.realm.lastScan < time() - 12 * 3600 then
@@ -102,6 +104,7 @@ end)
 
 function ns.ProcessScan()
   processing = true
+  ns.Mark("AH-Scan wird ausgewertet")
   local n = C_AuctionHouse.GetNumReplicateItems() or 0
   local agg, parsed = {}, 0
   local i = 0  -- Index ist 0-basiert

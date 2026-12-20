@@ -56,6 +56,7 @@ end)
 ns.On("LOOT_READY", function()
   if inLoot or not ns.db then return end
   inLoot = true
+  ns.Mark("Loot-Fenster")
   if IsFishingLoot and IsFishingLoot() then return end
 
   local seen = {}

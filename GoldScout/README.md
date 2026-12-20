@@ -1,4 +1,4 @@
-# GoldScout (WoW Forever) – v0.1.1
+# GoldScout (WoW Forever) – v0.1.2
 
 Findet Goldquellen aus zwei Datenquellen, die das Addon selbst sammelt:
 deine eigenen Droptables (beim Looten) und den Preisverlauf im Auktionshaus (beim AH-Besuch).
@@ -34,6 +34,7 @@ Tooltips zeigen zusätzlich Marktpreis/Trend an Items und Gold pro Kill an Mobs.
 - `/gs gewinn 5` – Mindestgewinn 5 Silber pro Stück
 - `/gs kills 10` – Mindest-Kills fürs Mob-Ranking
 - `/gs status` – Datenbestand anzeigen
+- `/gs fehler` – von Blizzard blockierte Aktionen anzeigen (zur Fehlersuche)
 - `/gs resetloot` – Loot-Daten löschen
 
 ## Gut zu wissen

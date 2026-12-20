@@ -230,6 +230,7 @@ function UI:Create()
 end
 
 function UI:Toggle()
+  ns.Mark("GoldScout-Fenster geöffnet/geschlossen")
   if not ns.realm then return end
   self:Create()
   if self.f:IsShown() then
@@ -344,6 +345,7 @@ function UI:SelectItem(itemID)
 end
 
 function UI:ShowRowTooltip(row)
+  ns.Mark("Tooltip im GoldScout-Fenster")
   local d = row.data
   if not d then return end
   GameTooltip:SetOwner(row, "ANCHOR_RIGHT")

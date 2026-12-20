@@ -1,7 +1,7 @@
 -- GoldScout – Core: Namespace, Datenbank, Hilfsfunktionen, Events, Slash-Befehle
 local ADDON, ns = ...
 
-ns.VERSION = "0.1.1"
+ns.VERSION = "0.1.2"
 ns.AH_CUT = 0.05          -- Auktionshausgebühr beim Verkauf
 ns.HISTORY_DAYS = 30      -- so viele Tage Preisverlauf werden behalten
 
@@ -158,6 +158,26 @@ frame:SetScript("OnEvent", function(_, event, ...)
   end
 end)
 
+---------------------------------------------------------------------------
+-- Diagnose: welche Blizzard-Funktion wurde blockiert, und was tat GoldScout gerade?
+---------------------------------------------------------------------------
+ns.lastAction = "nichts"
+function ns.Mark(action) ns.lastAction = action end
+
+local function OnBlocked(kind, addon, func)
+  if addon ~= ADDON then return end
+  local entry = string.format("%s  %s: %s  (zuletzt: %s, Kampf: %s)", date("%d.%m. %H:%M:%S"), kind,
+    tostring(func), ns.lastAction, (InCombatLockdown and InCombatLockdown()) and "ja" or "nein")
+  if ns.db then
+    ns.db.blocked = ns.db.blocked or {}
+    table.insert(ns.db.blocked, 1, entry)
+    for i = #ns.db.blocked, 21, -1 do ns.db.blocked[i] = nil end
+  end
+  ns.Print("|cffff8040Blockiert:|r " .. tostring(func) .. " (zuletzt: " .. ns.lastAction .. ") – mit /gs fehler anzeigen")
+end
+ns.On("ADDON_ACTION_BLOCKED", function(addon, func) OnBlocked("BLOCKED", addon, func) end)
+ns.On("ADDON_ACTION_FORBIDDEN", function(addon, func) OnBlocked("FORBIDDEN", addon, func) end)
+
 ns.On("PLAYER_LOGIN", function()
   InitDB()
   for _, fn in ipairs(ns.initFns) do fn() end
@@ -193,6 +213,10 @@ SlashCmdList.GOLDSCOUT = function(msg)
     for _ in pairs(ns.db.mobs) do mobs = mobs + 1 end
     ns.Print(string.format("Markt %s: %d Items mit Preisverlauf, %d Mobs erfasst. Letzter Scan: %s",
       ns.realmKey, items, mobs, ns.realm.lastScan > 0 and date("%d.%m. %H:%M", ns.realm.lastScan) or "nie"))
+  elseif cmd == "fehler" then
+    local list = ns.db.blocked or {}
+    if #list == 0 then ns.Print("Keine blockierten Aktionen aufgezeichnet.") end
+    for _, l in ipairs(list) do print("  " .. l) end
   elseif cmd == "resetloot" then
     wipe(ns.db.mobs); wipe(ns.db.zones)
     ns.Print("Loot- und Gebietsdaten gelöscht.")
@@ -204,6 +228,7 @@ SlashCmdList.GOLDSCOUT = function(msg)
     print("  /gs gewinn 5 – Mindestgewinn 5 Silber pro Stück")
     print("  /gs kills 10 – Mindest-Kills für das Farm-Ranking")
     print("  /gs status – Datenbestand anzeigen")
+    print("  /gs fehler – von Blizzard blockierte Aktionen anzeigen")
     print("  /gs resetloot – Loot-Daten löschen")
   end
 end

@@ -2,6 +2,7 @@
 local _, ns = ...
 
 local function AddItemLines(tt, itemID)
+  ns.Mark("Item-Tooltip")
   if not (ns.realm and itemID and tt.AddLine) then return end
   local hist = ns.realm.prices[itemID]
   if not hist then return end
@@ -21,6 +22,7 @@ local function AddItemLines(tt, itemID)
 end
 
 local function AddUnitLines(tt, guid)
+  ns.Mark("Mob-Tooltip")
   if not (ns.db and guid and tt.AddLine) then return end
   local npcID = ns.NpcIDFromGUID(guid)
   local m = npcID and ns.db.mobs[npcID]

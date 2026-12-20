@@ -133,6 +133,10 @@ for _, tab in ipairs({ "buy", "sell", "deals", "trends", "farm", "zones" }) do
 end
 ns.UI:SetTab("buy")
 assert(#ns.UI.data >= 1, "Kaufvorschlag nach Preisrutsch erwartet")
+fire("ADDON_ACTION_BLOCKED", "GoldScout", "TestFunktion()")
+fire("ADDON_ACTION_BLOCKED", "AnderesAddon", "Egal()")
+assert(#GoldScoutDB.blocked == 1 and GoldScoutDB.blocked[1]:find("TestFunktion"), "Blockiert-Protokoll")
+SlashCmdList.GOLDSCOUT("fehler")
 SlashCmdList.GOLDSCOUT("status")
 SlashCmdList.GOLDSCOUT("help")
 for _, l in ipairs(printed) do io.write("  > ", l, "\n") end

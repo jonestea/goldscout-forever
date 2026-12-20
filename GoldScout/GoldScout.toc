@@ -2,7 +2,7 @@
 ## Title: GoldScout
 ## Notes: Findet Goldquellen: eigene Droptables, AH-Preisverlauf, Kauf-/Verkaufsvorschläge und Farmspots.
 ## Author: jonestea
-## Version: 0.1.1
+## Version: 0.1.2
 ## SavedVariables: GoldScoutDB
 
 Core.lua
