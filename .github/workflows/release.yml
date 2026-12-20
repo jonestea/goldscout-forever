@@ -1,10 +1,15 @@
 name: Release
 
-# Neue Version veröffentlichen: Version in GoldScout.toc anpassen, dann
-#   git tag v0.1.2 && git push origin v0.1.2
+# Neue Version veröffentlichen: Version in GoldScout/GoldScout.toc (und ns.VERSION in Core.lua)
+# erhöhen und nach main pushen. Gibt es für diese Version noch kein Release, testet die Action,
+# baut die ZIP und legt Tag + Release automatisch an. Manuell auslösbar über "Run workflow".
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths:
+      - "GoldScout/GoldScout.toc"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -14,23 +19,48 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install lupa
-      - run: python tests/run_tests.py GoldScout
-      - run: python tests/run_smoke.py
-      - name: Version prüfen
+
+      - name: Version lesen
+        id: ver
         run: |
-          TOC_VERSION=$(grep -oP '^## Version:\s*\K\S+' GoldScout/GoldScout.toc)
-          if [ "v$TOC_VERSION" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME passt nicht zur TOC-Version $TOC_VERSION"; exit 1
+          TOC=$(grep -oP '^## Version:\s*\K\S+' GoldScout/GoldScout.toc)
+          CORE=$(grep -oP 'ns\.VERSION = "\K[^"]+' GoldScout/Core.lua)
+          if [ "$TOC" != "$CORE" ]; then
+            echo "Version in .toc ($TOC) und Core.lua ($CORE) unterscheiden sich"; exit 1
           fi
-      - name: ZIP bauen
-        run: zip -r "GoldScout-${GITHUB_REF_NAME#v}.zip" GoldScout
-      - name: Release anlegen
+          echo "version=$TOC" >> "$GITHUB_OUTPUT"
+
+      - name: Gibt es das Release schon?
+        id: exists
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "GoldScout-${GITHUB_REF_NAME#v}.zip" \
-            --title "GoldScout $GITHUB_REF_NAME" --generate-notes
+          if gh release view "v${{ steps.ver.outputs.version }}" >/dev/null 2>&1; then
+            echo "Release v${{ steps.ver.outputs.version }} existiert bereits – nichts zu tun."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v5
+        if: steps.exists.outputs.skip == 'false'
+        with:
+          python-version: "3.12"
+
+      - name: Tests
+        if: steps.exists.outputs.skip == 'false'
+        run: |
+          pip install lupa
+          python tests/run_tests.py GoldScout
+          python tests/run_smoke.py
+
+      - name: ZIP bauen und Release anlegen
+        if: steps.exists.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ steps.ver.outputs.version }}"
+          zip -r "GoldScout-$V.zip" GoldScout
+          NOTES=$(awk -v v="## $V" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md)
+          gh release create "v$V" "GoldScout-$V.zip" \
+            --target "$GITHUB_SHA" --title "GoldScout v$V" --notes "${NOTES:-Version $V}"

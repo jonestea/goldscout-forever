@@ -36,13 +36,9 @@ python tests/run_smoke.py             # alle Module gegen nachgebaute WoW-API
 
 Die Tests laufen bei jedem Push automatisch (GitHub Actions).
 
-**Neue Version veröffentlichen:** Version in `GoldScout/GoldScout.toc` (und `ns.VERSION` in `Core.lua`) erhöhen, committen, dann
-
-```bash
-git tag v0.1.2 && git push origin v0.1.2
-```
-
-Die Action testet, baut die ZIP und legt das Release an.
+**Neue Version veröffentlichen:** Version in `GoldScout/GoldScout.toc` und `ns.VERSION` in `Core.lua` erhöhen,
+Eintrag in `CHANGELOG.md` ergänzen und nach `main` pushen. Die Release-Action testet, baut die ZIP
+und legt Tag und Release automatisch an (Text aus dem CHANGELOG). Kein manuelles Taggen nötig.
 
 ## Status
 
