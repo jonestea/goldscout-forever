@@ -5,6 +5,10 @@ local function AddItemLines(tt, itemID)
   ns.Mark("Item-Tooltip")
   if not (ns.realm and itemID and tt.AddLine) then return end
   local hist = ns.realm.prices[itemID]
+  if not hist and ns.Auctionator and ns.Auctionator.Enabled() then
+    -- neues Item entdeckt: Preis direkt aus Auctionator holen
+    if ns.Auctionator.ImportItem(itemID, ns.Today()) then hist = ns.realm.prices[itemID] end
+  end
   if not hist then return end
   local s = ns.Analysis.ItemStats(hist, ns.Today())
   if not s then

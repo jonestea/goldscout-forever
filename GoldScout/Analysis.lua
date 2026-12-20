@@ -90,7 +90,11 @@ function A.ItemStats(hist, today)
   if #recent >= 1 and #older >= 2 then
     s.trend = A.Mean(recent) / A.Mean(older) - 1
   end
-  s.avgQty = A.Mean(A.Window(hist, today, 0, 14, 3)) or q
+  -- Menge 0 = unbekannt (Preis stammt aus Auctionator) -> nicht mitteln
+  local qs = {}
+  for _, v in ipairs(A.Window(hist, today, 0, 14, 3)) do if v > 0 then qs[#qs + 1] = v end end
+  s.avgQty = A.Mean(qs)
+  s.qtyKnown = s.avgQty ~= nil
   return s
 end
 
@@ -119,12 +123,13 @@ function A.BuyList(prices, today, set)
       local profit = resale * (1 - cut()) - s.market
       if discount >= set.minDiscount and profit >= set.minProfit then
         local presence = math.min(1, s.days / 14)
-        local liquidity = math.sqrt(math.min(s.avgQty or 1, 100))
+        local liquidity = math.sqrt(math.min(s.avgQty or 10, 100))
         local score = profit * liquidity * presence * (falling and 0.4 or 1)
         local why = {
           string.format("Jetzt %s, sonst %s (%s)", money(s.market), money(s.base), pct(-discount)),
           string.format("Gewinn nach Gebühr: ~%s pro Stück", money(profit)),
-          string.format("Ø %d Stück im AH, %d Tage Daten", math.floor((s.avgQty or 0) + 0.5), s.days),
+          s.avgQty and string.format("Ø %d Stück im AH, %d Tage Daten", math.floor(s.avgQty + 0.5), s.days)
+                   or string.format("Angebotsmenge unbekannt (Preise aus Auctionator), %d Tage Daten", s.days),
         }
         if falling then
           why[#why + 1] = "|cffff8040Achtung: Preis fällt seit Tagen (" .. pct(s.trend) .. ") – evtl. neues Preisniveau.|r"
@@ -178,7 +183,7 @@ function A.Movers(prices, today, set)
   local out = {}
   for itemID, hist in pairs(prices) do
     local s = A.ItemStats(hist, today)
-    if s and s.trend and s.days >= set.minDays and math.abs(s.trend) >= 0.10 and (s.avgQty or 0) >= 3 then
+    if s and s.trend and s.days >= set.minDays and math.abs(s.trend) >= 0.10 and (s.avgQty or 10) >= 3 then
       local hint
       if s.trend > 0.25 then
         hint = "Steigt stark – Bestände jetzt verkaufen, nicht mehr einkaufen."
@@ -190,8 +195,8 @@ function A.Movers(prices, today, set)
         hint = "Fällt leicht – evtl. bald günstiger Einstiegspunkt."
       end
       out[#out + 1] = {
-        itemID = itemID, score = math.abs(s.trend) * math.sqrt(math.min(s.avgQty, 100)), stats = s,
-        cols = { money(s.market), pct(s.trend), string.format("%d Stk.", math.floor(s.avgQty + 0.5)) },
+        itemID = itemID, score = math.abs(s.trend) * math.sqrt(math.min(s.avgQty or 10, 100)), stats = s,
+        cols = { money(s.market), pct(s.trend), s.avgQty and string.format("%d Stk.", math.floor(s.avgQty + 0.5)) or "?" },
         why = { hint }, warn = s.trend < 0,
       }
     end

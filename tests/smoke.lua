@@ -63,7 +63,7 @@ C_Item = {
 ITEM_QUALITY_COLORS = { [2] = { hex = "|cff1eff00" } }
 C_Container = {
   GetContainerNumSlots = function(bag) return bag == 0 and 2 or 0 end,
-  GetContainerItemInfo = function(bag, slot) return { itemID = 2318, stackCount = 10, isBound = false } end,
+  GetContainerItemInfo = function(bag, slot) return { itemID = (slot == 1) and 2318 or 9999, stackCount = 10, isBound = false } end,
 }
 TooltipDataProcessor = { AddTooltipPostCall = function() end }
 Enum = { TooltipDataType = { Item = 0, Unit = 2 }, LootSlotType = { Item = 1, Money = 2 } }
@@ -90,9 +90,17 @@ C_AuctionHouse = {
   end,
 }
 
+-- Auctionator-API nachbauen
+local atrCallback
+Auctionator = { API = { v1 = {
+  GetAuctionPriceByItemID = function(caller, id) assert(caller == "GoldScout"); if id == 9999 then return 4200 elseif id == 2318 then return 1 end end,
+  GetAuctionAgeByItemID = function(_, id) return 0 end,
+  RegisterForDBUpdate = function(caller, cb) atrCallback = cb end,
+} } }
+
 -- Addon laden
 local ns = {}
-for _, f in ipairs({ "Core.lua", "Analysis.lua", "Loot.lua", "Auction.lua", "Tooltip.lua", "UI.lua", "AHTab.lua", "Minimap.lua" }) do
+for _, f in ipairs({ "Core.lua", "Analysis.lua", "Loot.lua", "Auction.lua", "Auctionator.lua", "Tooltip.lua", "UI.lua", "AHTab.lua", "Minimap.lua" }) do
   assert(loadfile(ADDON_DIR .. "/" .. f))("GoldScout", ns)
 end
 local function fire(e, ...) local fr = events[e]; assert(fr, "Event nicht registriert: " .. e); fr.scripts.OnEvent(fr, e, ...) end
@@ -133,6 +141,18 @@ assert(events["COMBAT_LOG_EVENT_UNFILTERED"] == nil, "Kampflog ist in Forever ge
 local m = GoldScoutDB.mobs[3035]
 assert(m.kills == 12 and m.loots == 12 and m.gathers == 12 and m.money == 1800, "Loot-Daten")
 assert(m.name == "Ebenenschreiter", "Mob-Name aus Ziel")
+
+-- Auctionator: Update-Rückruf -> Preise übernehmen
+assert(atrCallback, "RegisterForDBUpdate aufgerufen")
+atrCallback(); runTimers()
+local today = math.floor(now / 86400)
+local _, mk9, q9 = ns.Analysis.Decode(ns.realm.prices[9999] and ns.realm.prices[9999][today])
+assert(mk9 == 4200 and q9 == 0, "Auctionator-Preis übernommen (Menge unbekannt)")
+local _, mk2318, q2318 = ns.Analysis.Decode(ns.realm.prices[2318][today])
+assert(q2318 > 0 and mk2318 ~= 1, "Eigener Scan von heute hat Vorrang")
+io.write("Auctionator-Import: ok, ", tostring(ns.realm.lastImportCount), " Preis(e)\n")
+SlashCmdList.GOLDSCOUT("auctionator"); assert(GoldScoutDB.settings.useAuctionator == false)
+SlashCmdList.GOLDSCOUT("auctionator"); runTimers(); assert(GoldScoutDB.settings.useAuctionator == true)
 
 -- AH-Panel: Taschen -> Klick legt Item ins Verkaufsfenster
 fire("AUCTION_HOUSE_SHOW"); runTimers()

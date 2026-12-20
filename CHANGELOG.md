@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.6
+- Auctionator-Anbindung: GoldScout übernimmt automatisch die Preise aus Auctionators Scans
+  (offizielle API `Auctionator.API.v1`, Update-Rückruf nach Vollscan/Suche). Kein doppeltes Scannen nötig.
+- Übernommen wird nur, was Auctionator heute gesehen hat; ein eigener GoldScout-Scan von heute hat Vorrang.
+- Neue Items werden beim Tooltip-Anzeigen direkt aus Auctionator geholt.
+- Befehle `/gs auctionator` (an/aus) und `/gs import` (jetzt übernehmen).
+- Analyse kommt mit unbekannten Angebotsmengen zurecht.
+
 ## 0.1.5
 - Neues Panel im Auktionshaus (Button „GoldScout“ neben den AH-Reitern), taint-sicher ohne Eingriff in Blizzards Reiter.
 - Reiter „Taschen“: alle handelbaren Items mit empfohlenem Preis und Tipp; Klick legt das Item ins Verkaufsfenster.

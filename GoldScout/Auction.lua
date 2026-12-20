@@ -82,8 +82,13 @@ ns.On("AUCTION_HOUSE_SHOW", function()
   ns.Mark("AH geöffnet, Button angelegt")
   CreateAHButton()
   UpdateAHButton()
-  if SecondsUntilScan() <= 0 and ns.realm.lastScan < time() - 12 * 3600 then
-    ns.Print("Heute noch kein Scan – Button „GoldScout-Scan“ oben rechts im AH oder /gs scan.")
+  local imported = ns.Auctionator and ns.Auctionator.ImportedToday()
+  if SecondsUntilScan() <= 0 and ns.realm.lastScan < time() - 12 * 3600 and not imported then
+    if ns.Auctionator and ns.Auctionator.Enabled() then
+      ns.Print("Heute noch keine Preise – scanne mit Auctionator, GoldScout übernimmt die Preise automatisch.")
+    else
+      ns.Print("Heute noch kein Scan – Button „GoldScout-Scan“ oben rechts im AH oder /gs scan.")
+    end
   end
 end)
 

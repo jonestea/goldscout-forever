@@ -296,8 +296,11 @@ function P:Redraw()
 
   local r = ns.realm
   local ago = r.lastScan > 0 and math.floor((time() - r.lastScan) / 60)
-  f.footer:SetText((self.mode == "bags" and "Klick = ins Verkaufsfenster · " or "Klick = in die Suche · ")
-    .. "Scan: " .. (ago and ("vor " .. ago .. " Min.") or "noch nie"))
+  local src = "Scan: " .. (ago and ("vor " .. ago .. " Min.") or "noch nie")
+  if ns.Auctionator and ns.Auctionator.Enabled() then
+    src = src .. " · Auctionator: " .. (ns.Auctionator.LastImportText() or "noch nichts")
+  end
+  f.footer:SetText((self.mode == "bags" and "Klick = ins Verkaufsfenster · " or "Klick = in die Suche · ") .. src)
 end
 
 ns.On("AUCTION_HOUSE_SHOW", function()

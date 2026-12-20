@@ -1,7 +1,7 @@
 -- GoldScout – Core: Namespace, Datenbank, Hilfsfunktionen, Events, Slash-Befehle
 local ADDON, ns = ...
 
-ns.VERSION = "0.1.5"
+ns.VERSION = "0.1.6"
 ns.AH_CUT = 0.05          -- Auktionshausgebühr beim Verkauf
 ns.HISTORY_DAYS = 30      -- so viele Tage Preisverlauf werden behalten
 
@@ -211,8 +211,22 @@ SlashCmdList.GOLDSCOUT = function(msg)
     for _ in pairs(ns.realm.prices) do items = items + 1 end
     local mobs = 0
     for _ in pairs(ns.db.mobs) do mobs = mobs + 1 end
-    ns.Print(string.format("Markt %s: %d Items mit Preisverlauf, %d Mobs erfasst. Letzter Scan: %s",
+    ns.Print(string.format("Markt %s: %d Items mit Preisverlauf, %d Mobs erfasst. Letzter eigener Scan: %s",
       ns.realmKey, items, mobs, ns.realm.lastScan > 0 and date("%d.%m. %H:%M", ns.realm.lastScan) or "nie"))
+    if ns.Auctionator and ns.Auctionator.Enabled() then
+      ns.Print("Auctionator: an, letzte Übernahme " .. (ns.Auctionator.LastImportText() or "noch nie")
+        .. " (" .. (ns.realm.lastImportCount or 0) .. " Preise)")
+    end
+  elseif cmd == "auctionator" then
+    if not (Auctionator and Auctionator.API) then
+      ns.Print("Auctionator ist nicht geladen.")
+    else
+      s.useAuctionator = not s.useAuctionator
+      ns.Print("Preise aus Auctionator: " .. (s.useAuctionator and "an" or "aus"))
+      if s.useAuctionator then ns.Auctionator.ImportAll("manual") end
+    end
+  elseif cmd == "import" then
+    if ns.Auctionator and ns.Auctionator.Enabled() then ns.Auctionator.ImportAll("manual") else ns.Print("Auctionator nicht aktiv.") end
   elseif cmd == "minimap" then
     ns.SetMinimapButtonShown(ns.db.settings.minimapHide)
     ns.Print("Minimap-Button " .. (ns.db.settings.minimapHide and "ausgeblendet." or "eingeblendet."))
@@ -227,6 +241,8 @@ SlashCmdList.GOLDSCOUT = function(msg)
     ns.Print("Befehle:")
     print("  /gs – Fenster öffnen")
     print("  /gs minimap – Minimap-Button ein-/ausblenden")
+    print("  /gs auctionator – Preise aus Auctionator an/aus")
+    print("  /gs import – Auctionator-Preise jetzt übernehmen")
     print("  /gs scan – AH-Vollscan (Auktionshaus muss offen sein, max. alle 15 Min.)")
     print("  /gs rabatt 25 – Kaufvorschläge ab 25 % unter Median")
     print("  /gs gewinn 5 – Mindestgewinn 5 Silber pro Stück")

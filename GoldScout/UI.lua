@@ -298,8 +298,9 @@ function UI:Redraw()
 
   local r = ns.realm
   local ago = r.lastScan > 0 and math.floor((time() - r.lastScan) / 60)
-  self.status:SetText(string.format("%s  ·  Letzter Scan: %s  ·  %d Einträge",
-    ns.realmKey, ago and ("vor " .. ago .. " Min.") or "noch nie", #self.data))
+  local aimp = (ns.Auctionator and ns.Auctionator.Enabled()) and ("  ·  Auctionator: " .. (ns.Auctionator.LastImportText() or "noch nichts")) or ""
+  self.status:SetText(string.format("%s  ·  Eigener Scan: %s%s  ·  %d Einträge",
+    ns.realmKey, ago and ("vor " .. ago .. " Min.") or "noch nie", aimp, #self.data))
 
   if not self.selected then
     local first = self.data[1]

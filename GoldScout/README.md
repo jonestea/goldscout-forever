@@ -1,4 +1,4 @@
-# GoldScout (WoW Forever) – v0.1.5
+# GoldScout (WoW Forever) – v0.1.6
 
 Findet Goldquellen aus zwei Datenquellen, die das Addon selbst sammelt:
 deine eigenen Droptables (beim Looten) und den Preisverlauf im Auktionshaus (beim AH-Besuch).
@@ -15,6 +15,14 @@ deine eigenen Droptables (beim Looten) und den Preisverlauf im Auktionshaus (bei
   15 Minuten – der Button zeigt den Countdown. Daraus entsteht der Preisverlauf.
 - **Normal farmen und looten.** Kills, Münzen, Drops und Kürschner-Ausbeute werden pro Mob mitgeschrieben.
 - Ab ca. **4 Tagen** Preisdaten erscheinen Kauf- und Trendvorschläge, ab **10 Kills** taucht ein Mob im Ranking auf.
+
+## Mit Auctionator
+Ist Auctionator installiert, übernimmt GoldScout automatisch dessen Scan-Preise – du scannst nur noch mit Auctionator.
+- Übernommen wird nach jedem Auctionator-Vollscan (und nach Suchen), nur Preise von heute.
+- Geprüft werden alle Items, die GoldScout kennt (Preisverlauf, Taschen, Mob-Drops); neue Items kommen beim Tooltip dazu.
+- Auctionators Schnittstelle liefert nur den Tiefstpreis, keine Mengen und keine Einzelangebote.
+  Für den Reiter **Schnäppchen** und Mengenangaben braucht es weiterhin ab und zu einen GoldScout-Scan.
+- `/gs auctionator` schaltet die Übernahme an/aus, `/gs import` übernimmt sofort.
 
 ## Reiter
 | Reiter | Was er dir sagt |

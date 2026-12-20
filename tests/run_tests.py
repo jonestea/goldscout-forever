@@ -132,6 +132,15 @@ check(byId[10] and byId[10].tag == "Jetzt!" and byId[10].pos == 1, "Hochpreis-It
 check(byId[11] and byId[11].tag == "Händler", "Haendler-Tipp in Taschenuebersicht")
 check(byId[999] == nil and byId[2] == nil, "Items ohne Preisdaten fehlen")
 
+-- Auctionator-Preise: Menge 0 = unbekannt
+local prices3 = { [50] = {} }
+for d = 1, 14 do prices3[50][today - d] = A.Encode(1000, 1000, 0) end
+prices3[50][today] = A.Encode(600, 600, 0)
+local s50 = A.ItemStats(prices3[50], today)
+check(s50.avgQty == nil and not s50.qtyKnown, "Menge unbekannt bei Auctionator-Preisen")
+local buy3 = A.BuyList(prices3, today, set)
+check(#buy3 == 1 and buy3[1].why[3]:find("unbekannt"), "Kaufvorschlag auch ohne Mengen")
+
 return table.concat(results, "\n")
 '''
 src = (ADDON / "Analysis.lua").read_text(encoding="utf-8")
