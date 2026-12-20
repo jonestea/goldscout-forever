@@ -340,27 +340,50 @@ local function CreateTabMode()
   ah.GoldScoutTabFrame = f       -- SetDisplayMode findet die Frames eines Modus über ihren Schlüssel
   f:SetScript("OnShow", function() P:Refresh() end)
 
-  -- Reiter-Button hinten an die Leiste (hinter Blizzard- und andere Addon-Reiter)
-  local id = #ah.Tabs + 1
+  -- Reiter-Button hinten an die Leiste (hinter Blizzard- und andere Addon-Reiter).
+  -- WICHTIG: Den bisher letzten Reiter VOR CreateFrame merken – Blizzards Reiter-Vorlage trägt
+  -- den neuen Reiter beim Erzeugen selbst in ah.Tabs ein. Sonst würde er an sich selbst verankert
+  -- und alle nachfolgenden Reiter (z. B. Auctionator) verschwinden mit.
+  local prev = ah.Tabs[#ah.Tabs]
+  if not prev then return false end
   local tab
   for _, template in ipairs({ "AuctionHouseFrameDisplayModeTabTemplate", "AuctionHouseFrameTabTemplate", "PanelTabButtonTemplate" }) do
     local ok, t = pcall(CreateFrame, "Button", "GoldScoutAHTab", ah, template)
     if ok and t then tab = t; tab.gsTemplate = template; break end
   end
   if not tab then return false end
-  tab:SetID(id)
-  tab:SetText("GoldScout")
-  tab.displayMode = TAB_MODE
-  tab:SetPoint("LEFT", ah.Tabs[#ah.Tabs], "RIGHT", -15, 0)
-  if tab.gsTemplate ~= "AuctionHouseFrameDisplayModeTabTemplate" then
-    tab:SetScript("OnClick", function()
-      ns.Mark("GoldScout-Reiter angeklickt")
-      ah:SetDisplayMode(TAB_MODE)
-    end)
+
+  local ok, err = pcall(function()
+    local id
+    for i, t in ipairs(ah.Tabs) do if t == tab then id = i end end
+    if not id then
+      table.insert(ah.Tabs, tab)
+      id = #ah.Tabs
+    end
+    tab.gsID = id
+    tab:SetID(id)
+    tab:SetText("GoldScout")
+    tab.displayMode = TAB_MODE
+    tab:ClearAllPoints()
+    tab:SetPoint("LEFT", prev, "RIGHT", -15, 0)
+    if tab.gsTemplate ~= "AuctionHouseFrameDisplayModeTabTemplate" then
+      tab:SetScript("OnClick", function()
+        ns.Mark("GoldScout-Reiter angeklickt")
+        ah:SetDisplayMode(TAB_MODE)
+      end)
+    end
+    if PanelTemplates_TabResize then pcall(PanelTemplates_TabResize, tab, 15) end
+    if PanelTemplates_SetNumTabs then PanelTemplates_SetNumTabs(ah, #ah.Tabs) end
+    tab:Show()
+  end)
+  if not ok then
+    -- Aufräumen, damit kein kaputter Reiter in Blizzards Liste bleibt
+    for i = #ah.Tabs, 1, -1 do if ah.Tabs[i] == tab then table.remove(ah.Tabs, i) end end
+    if PanelTemplates_SetNumTabs then pcall(PanelTemplates_SetNumTabs, ah, #ah.Tabs) end
+    tab:Hide()
+    error(err, 0)
   end
-  if PanelTemplates_TabResize then pcall(PanelTemplates_TabResize, tab, 15) end
-  table.insert(ah.Tabs, tab)
-  if PanelTemplates_SetNumTabs then PanelTemplates_SetNumTabs(ah, #ah.Tabs) end
+  local id = tab.gsID
 
   -- Wechselt Blizzard (oder ein anderes Addon) den Reiter, unseren Inhalt aus- bzw. einblenden
   hooksecurefunc(ah, "SetDisplayMode", function(_, mode)

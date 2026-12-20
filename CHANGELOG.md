@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.8
+- Fix: GoldScout-Reiter war unsichtbar und riss Auctionators Reiter mit. Blizzards Reiter-Vorlage trägt den
+  neuen Reiter beim Erzeugen selbst in `AuctionHouseFrame.Tabs` ein; GoldScout verankerte sich danach an sich selbst.
+  Jetzt wird der vorherige Reiter vorher gemerkt, nichts doppelt eingetragen und bei Fehlern sauber aufgeräumt.
+
 ## 0.1.7
 - GoldScout ist jetzt ein **echter Reiter** im Auktionshaus (wie Auctionator & Co.) mit breiter Ansicht:
   Menge, Preis, Median, Trend, Tipp bzw. Angebot, Gewinn. Begründung der Zeile unter der Maus direkt sichtbar.

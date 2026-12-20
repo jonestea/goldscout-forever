@@ -1,4 +1,4 @@
-# GoldScout (WoW Forever) – v0.1.7
+# GoldScout (WoW Forever) – v0.1.8
 
 Findet Goldquellen aus zwei Datenquellen, die das Addon selbst sammelt:
 deine eigenen Droptables (beim Looten) und den Preisverlauf im Auktionshaus (beim AH-Besuch).

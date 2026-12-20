@@ -19,9 +19,17 @@ local function Widget()
 end
 
 local events = {}
-_G.CreateFrame = function()
+_G.CreateFrame = function(_, name, parent, template)
   local f = Widget()
   f.RegisterEvent = function(self, e) events[e] = self end
+  f.SetPoint = function(self, point, rel)
+    if rel == self then error("Action[SetPoint] failed because[Cannot anchor to itself]") end
+    self.anchor = rel
+  end
+  -- Blizzards Reiter-Vorlage trägt sich beim Erzeugen selbst in die Reiterliste ein
+  if template == "AuctionHouseFrameDisplayModeTabTemplate" and parent and type(parent.Tabs) == "table" then
+    table.insert(parent.Tabs, f)
+  end
   return f
 end
 UIParent = Widget(); GameTooltip = Widget(); Minimap = Widget();
@@ -168,7 +176,9 @@ fire("AUCTION_HOUSE_SHOW"); runTimers()
 for _, l in ipairs(printed) do if l:find("Fehler") or l:find("Reiter konnte") then io.write(l, "\n") end end
 local P = ns.AHTab
 assert(P.isTab and P.content and P.tabButton, "AH-Reiter angelegt")
-assert(#AuctionHouseFrame.Tabs == 3 and AuctionHouseFrame.numTabs == 3, "Reiter in Blizzards Leiste eingetragen")
+assert(#AuctionHouseFrame.Tabs == 3 and AuctionHouseFrame.numTabs == 3, "Reiter genau einmal in Blizzards Leiste")
+assert(AuctionHouseFrame.Tabs[3] == P.tabButton, "GoldScout ist der letzte Reiter")
+assert(P.tabButton.anchor == AuctionHouseFrame.Tabs[2], "an den vorherigen Reiter verankert, nicht an sich selbst")
 assert(not P.content:IsShown(), "Inhalt erst nach Klick sichtbar")
 AuctionHouseFrame:SetDisplayMode(P.tabButton.displayMode)
 assert(P.content:IsShown() and selectedTab == 3, "Reiter öffnet GoldScout-Inhalt")
