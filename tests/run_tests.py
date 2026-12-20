@@ -132,6 +132,28 @@ check(byId[10] and byId[10].tag == "Jetzt!" and byId[10].pos == 1, "Hochpreis-It
 check(byId[11] and byId[11].tag == "Händler", "Haendler-Tipp in Taschenuebersicht")
 check(byId[999] == nil and byId[2] == nil, "Items ohne Preisdaten fehlen")
 
+-- Taschenbewertung mit Werten aus dem Screenshot
+local setB = { minDiscount = 0.20, minProfit = 200, minDays = 4, minSamples = 10, dealRatio = 0.6, minValue = 1000, vendorMargin = 0.15 }
+local p4 = {
+  [301] = { [today] = A.Encode(1720, 1740, 5) },                     -- Red Dragonscale: Händler 15s, AH 17s20, 1 Tag
+  [302] = { [today] = A.Encode(12, 12, 20) },                        -- Waylaid Crate für 12c
+  [303] = { [today] = A.Encode(9000, 10000, 20), [today-1] = A.Encode(9000, 10000, 20) }, -- 1g, erst 2 Tage
+  [304] = {},                                                         -- 1g, normal, genug Verlauf
+}
+for d = 0, 10 do p4[304][today - d] = A.Encode(9800, 10000, 30) end
+local ov = A.BagOverview(p4, today, setB, { [301] = 1, [302] = 1, [303] = 3, [304] = 2 },
+  function(id) return id == 301 and 1500 or 0 end)
+local t4 = {}
+for _, e in ipairs(ov) do t4[e.itemID] = e end
+check(t4[301].tag == "Händler", "Red Dragonscale: Händler statt knapp mehr im AH")
+check(t4[302].tag == "Lohnt kaum", "Kleinstbetrag: Lohnt kaum")
+check(t4[303].tag == "Noch offen" and t4[303].why[1]:find("1 von 4"), "Zu wenig Verlauf: Noch offen statt Verkaufen")
+check(t4[304].tag == "Verkaufen" and t4[304].why[1]:find("Median"), "Verkaufen nur mit Median-Begründung")
+check(ov[1].itemID == 304 and ov[#ov].itemID == 302, "Sortierung: belegte Tipps oben, Kleinstbeträge unten")
+for _, e in ipairs(ov) do
+  if e.tag == "Verkaufen" then check(e.stats.days >= 4, "kein Verkaufen-Tipp ohne Verlauf") end
+end
+
 -- Auctionator-Preise: Menge 0 = unbekannt
 local prices3 = { [50] = {} }
 for d = 1, 14 do prices3[50][today - d] = A.Encode(1000, 1000, 0) end

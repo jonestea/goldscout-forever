@@ -2,7 +2,7 @@
 ## Title: GoldScout
 ## Notes: Findet Goldquellen: eigene Droptables, AH-Preisverlauf, Kauf-/Verkaufsvorschläge und Farmspots.
 ## Author: jonestea
-## Version: 0.1.6
+## Version: 0.1.7
 ## SavedVariables: GoldScoutDB
 ## OptionalDeps: Auctionator
 ## IconTexture: Interface\Icons\INV_Misc_Coin_02

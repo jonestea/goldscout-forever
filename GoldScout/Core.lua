@@ -1,7 +1,7 @@
 -- GoldScout – Core: Namespace, Datenbank, Hilfsfunktionen, Events, Slash-Befehle
 local ADDON, ns = ...
 
-ns.VERSION = "0.1.6"
+ns.VERSION = "0.1.7"
 ns.AH_CUT = 0.05          -- Auktionshausgebühr beim Verkauf
 ns.HISTORY_DAYS = 30      -- so viele Tage Preisverlauf werden behalten
 
@@ -103,6 +103,9 @@ local DEFAULT_SETTINGS = {
   minDays     = 4,      -- mind. 4 Tage Preisdaten
   minSamples  = 10,     -- mind. 10 Kills, bevor ein Mob im Ranking auftaucht
   dealRatio   = 0.60,   -- Schnäppchen: Angebot ≤ 60 % des Medians
+  minValue    = 1000,   -- Stapel unter 10 Silber Gesamtwert: "Lohnt kaum"
+  vendorMargin = 0.15,  -- AH muss nach Gebühr ≥ 15 % mehr bringen als der Händler
+  ahMode      = "tab",  -- "tab" = Reiter im AH, "panel" = Seitenpanel
 }
 
 local function InitDB()
@@ -125,6 +128,13 @@ local function InitDB()
   r.bargains = r.bargains or {}
   r.lastScan = r.lastScan or 0
   r.lastScanCount = r.lastScanCount or 0
+  -- Tage mit Preisdaten; für ältere Daten aus dem Verlauf rekonstruieren
+  if not r.scanDays then
+    r.scanDays = {}
+    for _, hist in pairs(r.prices) do
+      for d in pairs(hist) do r.scanDays[d] = true end
+    end
+  end
 
   ns.db, ns.realm, ns.realmKey = db, r, key
 end
@@ -203,6 +213,12 @@ SlashCmdList.GOLDSCOUT = function(msg)
   elseif cmd == "gewinn" and tonumber(arg) then
     s.minProfit = math.floor(tonumber(arg) * 100)
     ns.Print("Mindestgewinn pro Stück: " .. ns.FormatMoney(s.minProfit))
+  elseif cmd == "minwert" and tonumber(arg) then
+    s.minValue = math.floor(tonumber(arg) * 100)
+    ns.Print("Stapel unter " .. ns.FormatMoney(s.minValue) .. " gelten als „Lohnt kaum“.")
+  elseif cmd == "ahmodus" and (arg == "tab" or arg == "panel") then
+    s.ahMode = arg
+    ns.Print("AH-Ansicht: " .. (arg == "tab" and "Reiter" or "Seitenpanel") .. " – wird beim nächsten Öffnen des AH bzw. nach /reload aktiv.")
   elseif cmd == "kills" and tonumber(arg) then
     s.minSamples = tonumber(arg)
     ns.Print("Mobs erscheinen ab " .. arg .. " Kills im Ranking.")
@@ -246,6 +262,8 @@ SlashCmdList.GOLDSCOUT = function(msg)
     print("  /gs scan – AH-Vollscan (Auktionshaus muss offen sein, max. alle 15 Min.)")
     print("  /gs rabatt 25 – Kaufvorschläge ab 25 % unter Median")
     print("  /gs gewinn 5 – Mindestgewinn 5 Silber pro Stück")
+    print("  /gs minwert 10 – Stapel unter 10 Silber als „Lohnt kaum“ markieren")
+    print("  /gs ahmodus tab|panel – GoldScout als AH-Reiter oder Seitenpanel")
     print("  /gs kills 10 – Mindest-Kills für das Farm-Ranking")
     print("  /gs status – Datenbestand anzeigen")
     print("  /gs fehler – von Blizzard blockierte Aktionen anzeigen")

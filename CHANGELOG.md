@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.7
+- GoldScout ist jetzt ein **echter Reiter** im Auktionshaus (wie Auctionator & Co.) mit breiter Ansicht:
+  Menge, Preis, Median, Trend, Tipp bzw. Angebot, Gewinn. Begründung der Zeile unter der Maus direkt sichtbar.
+  Das Seitenpanel bleibt als Ausweichmodus (`/gs ahmodus panel`).
+- Fix: Ohne genug Preisverlauf hieß es fälschlich „Verkaufen – normaler Preis“. Jetzt „Noch offen“ mit „Tag X von 4“;
+  „Verkaufen“ nur noch mit Median-Vergleich.
+- Neu „Lohnt kaum“ für Stapel unter 10 Silber (`/gs minwert`).
+- „Händler“ schon, wenn das AH nach Gebühr weniger als 15 % mehr bringt (Gebühr, Wartezeit, Unterbiet-Risiko).
+- Anzeige, an wie vielen Tagen schon Preise gesammelt wurden.
+
 ## 0.1.6
 - Auctionator-Anbindung: GoldScout übernimmt automatisch die Preise aus Auctionators Scans
   (offizielle API `Auctionator.API.v1`, Update-Rückruf nach Vollscan/Suche). Kein doppeltes Scannen nötig.

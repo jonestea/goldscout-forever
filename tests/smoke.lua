@@ -29,6 +29,15 @@ AuctionHouseFrame = Widget(); AuctionHouseFrame.Tabs = { Widget(), Widget() }
 local posted
 AuctionHouseFrame.SetPostItem = function(self, loc) posted = loc end
 AuctionHouseFrame.SearchBar = { SearchBox = Widget() }
+AuctionHouseFrame.SetDisplayMode = function(self, mode) self.displayMode = mode end
+function hooksecurefunc(t, name, post)
+  local orig = t[name]
+  t[name] = function(...) local r = { orig(...) }; post(...); return unpack(r) end
+end
+local selectedTab
+function PanelTemplates_SetNumTabs(f, n) f.numTabs = n end
+function PanelTemplates_SetTab(f, id) selectedTab = id end
+function PanelTemplates_TabResize() end
 ItemLocation = { CreateFromBagAndSlot = function(_, b, s) return { bag = b, slot = s } end } UISpecialFrames = {}; NUM_BAG_SLOTS = 4
 function time() return now end
 function GetTime() return clock end
@@ -154,21 +163,36 @@ io.write("Auctionator-Import: ok, ", tostring(ns.realm.lastImportCount), " Preis
 SlashCmdList.GOLDSCOUT("auctionator"); assert(GoldScoutDB.settings.useAuctionator == false)
 SlashCmdList.GOLDSCOUT("auctionator"); runTimers(); assert(GoldScoutDB.settings.useAuctionator == true)
 
--- AH-Panel: Taschen -> Klick legt Item ins Verkaufsfenster
+-- AH-Reiter (Standard): Reiter hinten an der Leiste, Inhalt per SetDisplayMode
 fire("AUCTION_HOUSE_SHOW"); runTimers()
+for _, l in ipairs(printed) do if l:find("Fehler") or l:find("Reiter konnte") then io.write(l, "\n") end end
 local P = ns.AHTab
-for _, l in ipairs(printed) do if l:find("Fehler") then io.write(l, "\n") end end
-assert(P.panel and P.panel:IsShown(), "AH-Panel offen")
-assert(P.tabButton, "GoldScout-Button neben den Reitern")
+assert(P.isTab and P.content and P.tabButton, "AH-Reiter angelegt")
+assert(#AuctionHouseFrame.Tabs == 3 and AuctionHouseFrame.numTabs == 3, "Reiter in Blizzards Leiste eingetragen")
+assert(not P.content:IsShown(), "Inhalt erst nach Klick sichtbar")
+AuctionHouseFrame:SetDisplayMode(P.tabButton.displayMode)
+assert(P.content:IsShown() and selectedTab == 3, "Reiter öffnet GoldScout-Inhalt")
 P.mode = "bags"; P:Refresh()
 assert(#P.data >= 1, "Taschen-Eintrag erwartet")
-io.write("AH-Panel Taschen: ", #P.data, " Einträge, erster: ", tostring(P.data[1].tag), " ", ns.FormatMoney(P.data[1].price), "\n")
-P.panel.rows[1].scripts.OnClick(P.panel.rows[1])
+io.write("AH-Reiter Taschen: ", #P.data, " Einträge, erster: ", tostring(P.data[1].tag), " ", ns.FormatMoney(P.data[1].price), "\n")
+assert(#P.content.shownCols == 5, "Reiter zeigt alle 5 Spalten")
+P.content.rows[1].scripts.OnClick(P.content.rows[1])
 assert(posted and posted.bag == 0, "Item ins Verkaufsfenster gelegt")
 P.mode = "buy"; P:Refresh()
-io.write("AH-Panel Einkaufen: ", #P.data, " Einträge\n")
-if P.data[1] then P.panel.rows[1].scripts.OnClick(P.panel.rows[1]) end
+io.write("AH-Reiter Einkaufen: ", #P.data, " Einträge\n")
+if P.data[1] then P.content.rows[1].scripts.OnClick(P.content.rows[1]) end
+AuctionHouseFrame:SetDisplayMode({ "SearchBar" })
+assert(not P.content:IsShown(), "Blizzard-Reiter blendet GoldScout aus")
+
+-- Ausweichmodus Seitenpanel
+P.content, P.tabButton, P.isTab = nil, nil, nil
+GoldScoutDB.settings.ahMode = "panel"
+fire("AUCTION_HOUSE_SHOW"); runTimers()
+assert(not P.isTab and P.content:IsShown(), "Seitenpanel offen")
+P:Refresh()
+assert(#P.content.shownCols == 2, "Seitenpanel zeigt nur Pflichtspalten")
 P:Toggle(); assert(GoldScoutDB.settings.ahPanelOpen == false, "Panel schließen merkt sich Zustand")
+GoldScoutDB.settings.ahMode = "tab"
 
 -- Fenster öffnen, alle Tabs
 SlashCmdList.GOLDSCOUT("")

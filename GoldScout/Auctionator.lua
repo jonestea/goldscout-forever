@@ -86,6 +86,10 @@ function AI.ImportAll(reason)
     local r = ns.realm
     r.lastImport = time()
     r.lastImportCount = n
+    if n > 0 then
+      r.scanDays = r.scanDays or {}
+      r.scanDays[today] = true
+    end
     if n >= 20 or reason == "manual" then
       ns.Print(string.format("%d Preise aus Auctionator übernommen (von %d geprüften Items).", n, #list))
     end

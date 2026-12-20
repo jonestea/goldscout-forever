@@ -159,10 +159,12 @@ function A.SellList(prices, today, set, bagItems, vendorFn)
       entry = { score = gain, tag = "Jetzt im AH",
         why = { string.format("Preis %s über Median (%s statt %s)", pct(s.market / s.base - 1), money(s.market), money(s.base)),
                 string.format("Mehrerlös ggü. normal: ~%s für %d Stück", money(gain), count) } }
-    elseif s and vendor > 0 and s.market * (1 - cut()) < vendor then
-      local gain = (vendor - s.market * (1 - cut())) * count
+    elseif s and vendor > 0 and s.market * (1 - cut()) < vendor * (1 + (set.vendorMargin or 0.15)) then
+      local net = s.market * (1 - cut())
+      local gain = math.max(vendor - net, vendor * 0.05) * count
       entry = { score = gain, tag = "Händler",
-        why = { string.format("Händler zahlt %s, AH bringt nach Gebühr nur %s", money(vendor), money(s.market * (1 - cut()))) } }
+        why = { string.format("Händler zahlt %s sicher, AH bringt nach Gebühr ~%s", money(vendor), money(net)),
+                "Ein Aufpreis unter 15 % lohnt Gebühr und Risiko nicht." } }
     elseif s and s.trend and s.trend < -0.15 and s.base then
       entry = { score = s.market * count * 0.1, tag = "Bald verkaufen",
         why = { string.format("Preis fällt (%s in den letzten Tagen) – besser jetzt als später", pct(s.trend)) } }
@@ -315,48 +317,79 @@ function A.SuggestPrice(s)
   return math.floor(ref * 0.95), "knapp unter Median (aktuell wird verramscht)"
 end
 
--- Alle handelbaren Items aus den Taschen mit Preisdaten, mit Empfehlung was zu tun ist
--- prio: 1 = jetzt verkaufen (Hochpreis), 2 = verkaufen, 3 = Händler, 4 = bald verkaufen, 5 = halten, 6 = alte Daten
+-- Alle handelbaren Items aus den Taschen mit Preisdaten und einem Tipp, was zu tun ist.
+-- Grundsatz: Nur behaupten, was die Daten hergeben.
+--   prio 1 Jetzt!      Preis deutlich über Median (braucht Verlauf)
+--   prio 2 Verkaufen   Preis nachweislich im normalen Rahmen (braucht Verlauf)
+--   prio 3 Händler     Händler zahlt fast so viel oder mehr – sicher statt Risiko (kein Verlauf nötig)
+--   prio 4 Bald        Preis fällt
+--   prio 5 Halten      gerade wird verramscht
+--   prio 6 Noch offen  zu wenig Preisverlauf für eine Bewertung
+--   prio 7 Alt         kein Preis von heute
+--   prio 8 Lohnt kaum  Stapelwert unter Mindestwert
 function A.BagOverview(prices, today, set, bagItems, vendorFn)
   local out = {}
+  local vendorMargin = set.vendorMargin or 0.15
+  local minValue = set.minValue or 1000
   for itemID, count in pairs(bagItems) do
     local hist = prices[itemID]
     if hist then
       local s = A.ItemStats(hist, today)
       local vendor = vendorFn and vendorFn(itemID) or 0
-      local e = { itemID = itemID, count = count, stats = s }
+      local e = { itemID = itemID, count = count, stats = s, vendor = vendor }
       if not s then
-        local _, mk = A.Latest(hist, today, 30)
+        local _, mk, _, day = A.Latest(hist, today, 30)
         if mk then
-          e.price, e.tag, e.prio = mk, "Alt", 6
-          e.why = { "Kein Scan von heute – Preis vom " .. "letzten Scan.", "Erst scannen, dann verkaufen." }
+          e.price, e.tag, e.prio = mk, "Alt", 7
+          e.why = { string.format("Kein Preis von heute (letzter vor %d Tagen: %s).", today - day, money(mk)),
+                    "Erst scannen, dann entscheiden." }
         end
       else
         local price, how = A.SuggestPrice(s)
         price = price or s.market
-        e.price = price
-        local enough = s.base and s.days >= set.minDays
-        if vendor > 0 and price * (1 - cut()) < vendor then
+        e.price, e.base, e.trend = price, s.base, s.trend
+        local net = price * (1 - cut())
+        local enough = s.base ~= nil and s.days >= set.minDays
+        if vendor > 0 and net < vendor * (1 + vendorMargin) then
           e.tag, e.prio = "Händler", 3
-          e.why = { string.format("Händler zahlt %s, AH nach Gebühr nur %s", money(vendor), money(price * (1 - cut()))) }
-        elseif enough and s.market >= s.base * 1.15 then
+          if net < vendor then
+            e.why = { string.format("Händler zahlt %s, das AH nach Gebühr nur ~%s.", money(vendor), money(net)) }
+          else
+            e.why = { string.format("Händler zahlt %s sicher, das AH nach Gebühr ~%s (nur %s mehr).",
+                        money(vendor), money(net), pct(net / vendor - 1)),
+                      "Der kleine Aufpreis lohnt Einstellgebühr, Wartezeit und Unterbiet-Risiko nicht." }
+          end
+        elseif net * count < minValue then
+          e.tag, e.prio = "Lohnt kaum", 8
+          e.why = { string.format("Ganzer Stapel nur ~%s wert – Einstellgebühr und Aufwand fressen den Erlös.", money(net * count)) }
+        elseif not enough then
+          e.tag, e.prio = "Noch offen", 6
+          e.why = { string.format("Erst %d von %d nötigen Tagen Preisverlauf – noch keine Bewertung möglich.",
+                      s.days, set.minDays),
+                    "Günstigstes Angebot heute: " .. money(s.min) }
+        elseif s.market >= s.base * 1.15 then
           e.tag, e.prio = "Jetzt!", 1
-          e.why = { string.format("Preis %s über Median – guter Moment", pct(s.market / s.base - 1)) }
-        elseif enough and s.min < s.base * 0.85 then
+          e.why = { string.format("Aktuell %s, Median %s (%s) – guter Moment zum Verkaufen.",
+                      money(s.market), money(s.base), pct(s.market / s.base - 1)) }
+        elseif s.min < s.base * 0.85 then
           e.tag, e.prio = "Halten", 5
-          e.why = { string.format("Gerade verramscht (ab %s, normal %s) – lieber später verkaufen", money(s.min), money(s.base)) }
+          e.why = { string.format("Gerade verramscht: ab %s, normal %s – lieber später verkaufen.", money(s.min), money(s.base)) }
         elseif s.trend and s.trend < -0.15 then
           e.tag, e.prio = "Bald", 4
-          e.why = { string.format("Preis fällt (%s) – nicht zu lange warten", pct(s.trend)) }
+          e.why = { string.format("Preis fällt (%s in den letzten Tagen) – nicht zu lange warten.", pct(s.trend)) }
         else
           e.tag, e.prio = "Verkaufen", 2
-          e.why = { "Normaler Preis – kann raus." }
+          e.why = { string.format("Aktuell %s, Median %s (%s) – normaler Preis.",
+                      money(s.market), money(s.base), pct(s.market / s.base - 1)) }
         end
-        if how then e.why[#e.why + 1] = "Empfohlen: " .. money(price) .. " pro Stück (" .. how .. ")" end
+        if how and e.prio ~= 3 and e.prio ~= 8 then
+          e.why[#e.why + 1] = "Empfohlen: " .. money(price) .. " pro Stück (" .. how .. ")"
+        end
       end
       if e.price then
         e.value = e.price * count * (1 - cut())
-        e.why[#e.why + 1] = string.format("%d Stück ≈ %s nach Gebühr", count, money(e.value))
+        if e.prio == 3 then e.value = math.max(e.value, (e.vendor or 0) * count) end
+        e.why[#e.why + 1] = string.format("%d Stück ≈ %s", count, money(e.value))
         out[#out + 1] = e
       end
     end

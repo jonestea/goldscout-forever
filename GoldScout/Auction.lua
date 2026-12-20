@@ -183,6 +183,9 @@ function ns.FinishScan(agg, total, parsed)
 
   r.lastScan = time()
   r.lastScanCount = items
+  r.scanDays = r.scanDays or {}
+  r.scanDays[today] = true
+  for d in pairs(r.scanDays) do if d < cutoff then r.scanDays[d] = nil end end
   processing = false
   UpdateAHButton()
   ns.Print(string.format("Scan fertig: %d Angebote, %d verschiedene Items. %d Schnäppchen gefunden.",

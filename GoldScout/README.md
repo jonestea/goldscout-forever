@@ -1,4 +1,4 @@
-# GoldScout (WoW Forever) – v0.1.6
+# GoldScout (WoW Forever) – v0.1.7
 
 Findet Goldquellen aus zwei Datenquellen, die das Addon selbst sammelt:
 deine eigenen Droptables (beim Looten) und den Preisverlauf im Auktionshaus (beim AH-Besuch).
@@ -35,12 +35,24 @@ Ist Auctionator installiert, übernimmt GoldScout automatisch dessen Scan-Preise
 | Gebiete | Gold pro Stunde je Gebiet, gemessen an deiner echten Farmzeit. |
 
 ## Im Auktionshaus
-Neben den AH-Reitern gibt es den Button **GoldScout**. Er öffnet ein Panel rechts am AH-Fenster:
-- **Taschen:** alle handelbaren Items mit Preisdaten, mit empfohlenem Preis und Tipp
-  (Jetzt! / Verkaufen / Bald / Halten / Händler). **Klick legt das Item direkt in Blizzards Verkaufsfenster.**
-  Den empfohlenen Preis trägst du selbst ein – er steht in der Zeile und im Chat.
-- **Einkaufen:** Schnäppchen und Kaufempfehlungen. Klick schreibt den Namen in die AH-Suche, dann Enter.
-- **Scannen:** startet den Vollscan.
+GoldScout hat einen eigenen **Reiter „GoldScout“** in der AH-Reiterleiste (hinter Blizzards und anderen Addon-Reitern).
+- **Taschen:** handelbare Items mit Menge, empfohlenem Preis, Median, Trend und Tipp.
+  **Klick legt das Item direkt in Blizzards Verkaufsfenster** – den Preis trägst du selbst ein.
+- **Einkaufen:** Schnäppchen und Kaufempfehlungen mit Angebot, Median und Gewinn. Klick schreibt den Namen in die Suche.
+- Oben steht, wie viele Tage Preisverlauf es gibt. Volle Empfehlungen ab Tag 4.
+
+Die Tipps im Reiter „Taschen“:
+| Tipp | Bedeutung |
+|---|---|
+| Jetzt! | Preis deutlich über Median – guter Moment |
+| Verkaufen | Preis nachweislich normal (mit Median-Vergleich) |
+| Händler | Händler zahlt mehr oder fast gleich viel – sicher statt Risiko (AH muss ≥ 15 % mehr bringen) |
+| Bald | Preis fällt |
+| Halten | Gerade wird verramscht |
+| Noch offen | Zu wenig Preisverlauf für eine Bewertung |
+| Lohnt kaum | Stapel unter 10 Silber Gesamtwert (`/gs minwert`) |
+
+Falls der Reiter Probleme macht: `/gs ahmodus panel` schaltet auf das Seitenpanel rechts am AH um (`/reload`).
 
 Maus über eine Zeile = Begründung. Klick = 30-Tage-Preisverlauf unten im Fenster.
 Tooltips zeigen zusätzlich Marktpreis/Trend an Items und Gold pro Kill an Mobs.
@@ -51,6 +63,8 @@ Tooltips zeigen zusätzlich Marktpreis/Trend an Items und Gold pro Kill an Mobs.
 - `/gs scan` – Scan manuell auslösen (AH muss offen sein)
 - `/gs rabatt 25` – Kaufvorschläge erst ab 25 % unter Median
 - `/gs gewinn 5` – Mindestgewinn 5 Silber pro Stück
+- `/gs minwert 10` – Stapel unter 10 Silber als „Lohnt kaum“ markieren
+- `/gs ahmodus tab|panel` – AH-Reiter oder Seitenpanel
 - `/gs kills 10` – Mindest-Kills fürs Mob-Ranking
 - `/gs status` – Datenbestand anzeigen
 - `/gs fehler` – von Blizzard blockierte Aktionen anzeigen (zur Fehlersuche)
